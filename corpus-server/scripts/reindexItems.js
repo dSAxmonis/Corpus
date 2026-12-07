@@ -1,49 +1,60 @@
 /**
- * Embeds every existing item into the vector store. Run it after search:setup,
- * and again any time you change the chunking or embedding settings in
- * services/semantic/config.js.
+ * Rebuild Deep Recall for every saved item:
+ *   - links / notes / quotes / images → LangChain chunks, embedded, stored encrypted
+ *   - PDFs → the header chunk (title + summary), and the encrypted keyword index
+ *     of their page chunks is recomputed (local, no AI calls)
+ *
+ * Items are read through Mongoose, so they're decrypted in memory only; chunk
+ * text is encrypted again with the owner's key before it's written.
+ * Safe to re-run: each item's old chunks are replaced.
  *
  *   npm run search:reindex
  */
 import 'dotenv/config'
 import mongoose from 'mongoose'
 import Item from '../models/Item.js'
+import ItemChunk from '../models/ItemChunk.js'
+import { assertEncryptionConfigured, getUserCipher } from '../services/crypto.js'
+import { chunkIndexHashes } from '../services/search/documentSearch.js'
+import { runAsSystem } from '../services/audit.js'
 import { indexItem } from '../services/semantic/indexer.js'
-import { getChunksCollection } from '../services/semantic/vectorStore.js'
+import { embeddingsConfigured } from '../services/semantic/embeddings.js'
 
-const DELAY_MS = 300 // be gentle with Gemini's free-tier rate limits
-
-async function main() {
-  if (!process.env.MONGO_URI) throw new Error('MONGO_URI is not set in .env')
+async function run() {
+  await assertEncryptionConfigured()
+  if (!embeddingsConfigured()) throw new Error('GEMINI_API_KEY is not set')
   await mongoose.connect(process.env.MONGO_URI)
-  console.log('[reindex] connected to MongoDB')
 
-  // Start clean, so chunks from items deleted long ago don't linger.
-  const { deletedCount } = await getChunksCollection().deleteMany({})
-  console.log(`[reindex] cleared ${deletedCount} old chunks`)
-
-  const items = await Item.find({ deletedAt: null }).lean()
-  console.log(`[reindex] ${items.length} items to index`)
-
-  let ok = 0, failed = 0, chunks = 0
-  for (const [i, item] of items.entries()) {
-    try {
-      const n = await indexItem(item)
-      chunks += n
-      ok++
-      console.log(`[${i + 1}/${items.length}] ${item.title || item.type} -> ${n} chunk(s)`)
-    } catch (err) {
-      failed++
-      console.error(`[${i + 1}/${items.length}] FAILED ${item._id}: ${err.message}`)
+  let indexed = 0, chunks = 0, failed = 0, pages = 0
+  await runAsSystem('Rebuilding your search index', async () => {
+    const total = await Item.countDocuments({ deletedAt: null })
+    let n = 0
+    for await (const item of Item.find({ deletedAt: null }).cursor()) {
+      n++
+      try {
+        const count = await indexItem(item)
+        chunks += count
+        indexed++
+        console.log(`[${n}/${total}] ${item._id} -> ${count} chunk(s)`) // ids only, never titles
+      } catch (err) {
+        failed++
+        console.error(`[${n}/${total}] ${item._id} FAILED: ${err.message}`)
+      }
     }
-    await new Promise(r => setTimeout(r, DELAY_MS))
-  }
 
-  console.log(`\n[reindex] done: ${ok} items indexed (${chunks} chunks), ${failed} failed`)
-  if (failed) console.log('[reindex] re-run the script to retry the failed ones')
+    // Encrypted keyword index of PDF pages
+    for await (const chunk of ItemChunk.find({ kind: { $ne: 'item' } }).cursor()) {
+      const cipher = await getUserCipher(chunk.userId)
+      await ItemChunk.updateOne({ _id: chunk._id }, { $set: { tokenIndex: chunkIndexHashes(cipher, chunk.text) } })
+      pages++
+    }
+  })
+
+  console.log(`\n[reindex] done: ${indexed} items indexed (${chunks} chunks), ${failed} failed; ${pages} PDF page chunk(s) re-keyed`)
+  if (failed) process.exitCode = 1
 }
 
-main()
+run()
   .catch(err => {
     console.error('[reindex] failed:', err.message)
     process.exitCode = 1

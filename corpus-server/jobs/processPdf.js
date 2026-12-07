@@ -10,7 +10,8 @@ import { chunkIndexHashes } from '../services/search/documentSearch.js'
 import { getUserCipher } from '../services/crypto.js'
 import { aiAllowed } from '../services/ai/router.js'
 import { summarizeDocument } from '../services/ai/documentSummary.js'
-import { generateEmbeddingsBatch, generateEmbedding, buildItemEmbeddingText } from '../services/embedding.js'
+import { embedTexts, indexItem } from '../services/semantic/indexer.js'
+import { embeddingsConfigured } from '../services/semantic/embeddings.js'
 import { planFor } from '../config/plans.js'
 
 export const PDF_JOB = 'pdf.process'
@@ -22,7 +23,7 @@ const setProgress = (itemId, stage, progress, extra = {}) =>
 /**
  * Idempotent pipeline (safe to retry from the start):
  *   decrypt file → extract text (sandboxed) → chunk → encrypted word index
- *   → [AI allowed] chunk embeddings → map-reduce summary → item embedding
+ *   → [AI allowed] page embeddings → map-reduce summary → header chunk (title + summary)
  */
 async function run({ itemId }, job) {
   await runAsSystem('Reading your PDF to make it searchable', async () => {
@@ -68,10 +69,11 @@ async function run({ itemId }, job) {
 
     // 3. AI enrichment — only if the user and the routing policy allow it
     const update = { status: 'ready', aiFailed: false, 'processing.note': note }
-    if (!noText && aiAllowed(item, 'gemini')) {
+    if (!noText && aiAllowed(item, 'gemini') && embeddingsConfigured()) {
       await setProgress(itemId, 'indexing', 45)
       try {
-        const vectors = await generateEmbeddingsBatch(chunks.map(c => c.text))
+        // Embed the decrypted page text; only the vectors are written here
+        const vectors = await embedTexts(chunks.map(c => c.text))
         await ItemChunk.bulkWrite(vectors.map((v, i) => v && {
           updateOne: { filter: { itemId, ordinal: chunks[i].ordinal }, update: { $set: { embedding: v } } },
         }).filter(Boolean))
@@ -96,11 +98,14 @@ async function run({ itemId }, job) {
     update['processing.progress'] = 100
     const saved = await Item.findOneAndUpdate({ _id: itemId, userId, deletedAt: null }, update, { new: true })
 
-    // 4. Item-level vector (title + summary + tags) for Deep Recall over whole documents
-    if (saved && !noText && aiAllowed(saved, 'gemini')) {
-      const text = buildItemEmbeddingText(saved)
-      const embedding = text && (await generateEmbedding(text, 'RETRIEVAL_DOCUMENT'))
-      if (embedding) await Item.updateOne({ _id: itemId }, { embedding })
+    // 4. Header chunk (title + summary + tags), so Deep Recall can match the
+    //    document as a whole, not just single pages
+    if (saved && !noText) {
+      try {
+        await indexItem(saved)
+      } catch (err) {
+        console.warn(`[pdf] header chunk failed for ${itemId}:`, err.message)
+      }
     }
   })
 }

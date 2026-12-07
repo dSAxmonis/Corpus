@@ -4,7 +4,7 @@ import Item from '../models/Item.js'
 import User from '../models/User.js'
 import { scrapeUrl } from '../services/scraper.js'
 import { generateSummaryAndTags } from '../services/openai.js'
-import { buildItemEmbeddingText, generateEmbedding } from '../services/embedding.js'
+import { indexItemInBackground, removeItemFromIndex } from '../services/semantic/indexer.js'
 import { blindIndexFor } from '../services/crypto.js'
 import { runAsSystem } from '../services/audit.js'
 import { isMediaRef, isOwnedRef, presentItem } from '../services/media.js'
@@ -51,6 +51,7 @@ async function processItemAIInner(item) {
     // AI routing policy: opted-out items, or private items without an approved provider, skip AI entirely
     if (!aiAllowed(currentItem, 'groq')) {
       await Item.updateOne({ _id: item._id }, { status: 'ready', aiFailed: false })
+      await indexItemInBackground(currentItem) // still searchable by meaning if Gemini is allowed
       console.log(`[ai] item ${itemId} skipped by AI routing policy`)
       return
     }
@@ -81,27 +82,9 @@ async function processItemAIInner(item) {
         console.log(`[ai] item ${itemId} successfully completed processing: status=ready, aiFailed=false`)
       }
 
-      // Generate 768-dim vector embedding for Deep Recall
-      if (aiAllowed(updatedItem, 'gemini')) try {
-        const textToEmbed = buildItemEmbeddingText({
-          title: updatedItem.title || title,
-          contentType: updatedItem.contentType || contentType,
-          tags: updatedItem.tags || tags,
-          summary: updatedItem.summary || summary,
-          note: currentItem.note,
-          content: currentItem.content,
-          url: currentItem.url,
-        })
-        if (textToEmbed) {
-          const embedding = await generateEmbedding(textToEmbed, 'RETRIEVAL_DOCUMENT')
-          if (embedding) {
-            await Item.updateOne({ _id: item._id }, { embedding })
-            console.log(`[embedding] Vectorized item ${itemId} (768 dimensions)`)
-          }
-        }
-      } catch (embedErr) {
-        console.warn(`[embedding] Failed to vectorize item ${itemId}:`, embedErr.message)
-      }
+      // Deep Recall: split, embed and store the item's chunks (encrypted).
+      // Runs after the summary + tags exist, so they go into every chunk's header.
+      await indexItemInBackground(updatedItem)
     } else {
       console.warn(`[ai] item ${itemId} was deleted during background processing`)
     }
@@ -259,7 +242,7 @@ export async function updateItem(req, res) {
 
     // "Keep away from AI" switched on: drop every vector derived from this item
     if (req.body.aiOptOut === true) {
-      await Item.updateOne({ _id: item._id }, { $unset: { embedding: 1 } })
+      await removeItemFromIndex(item._id)
       await ItemChunk.updateMany({ itemId: item._id, userId: req.user.id }, { $unset: { embedding: 1 } })
     }
     // Switched back off: enrich it now
@@ -270,22 +253,10 @@ export async function updateItem(req, res) {
       else processItemAI(item).catch(err => console.error('[ai] re-enable failed:', err.message))
     }
 
-    // If semantic text changed, refresh embedding asynchronously in background
+    // If the searchable text changed, re-index the item's chunks in the background
     const semanticFields = ['title', 'content', 'tags', 'note', 'summary']
-    if (aiAllowed(item, 'gemini') && semanticFields.some(f => req.body[f] !== undefined)) {
-      setImmediate(async () => {
-        try {
-          const text = buildItemEmbeddingText(item)
-          if (text) {
-            const embedding = await generateEmbedding(text, 'RETRIEVAL_DOCUMENT')
-            if (embedding) {
-              await Item.updateOne({ _id: item._id }, { embedding })
-            }
-          }
-        } catch (e) {
-          console.warn('[embedding] Async update failed:', e.message)
-        }
-      })
+    if (req.body.aiOptOut === undefined && semanticFields.some(f => req.body[f] !== undefined)) {
+      setImmediate(() => indexItemInBackground(item))
     }
 
     return res.json({ item: presentItem(item) })

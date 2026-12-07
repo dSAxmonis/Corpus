@@ -45,6 +45,7 @@ Corpus is a full-stack personal knowledge management app. Save links, notes, and
 | Database      | MongoDB                                    |
 | Cache         | Redis: rate limits, login lockout, OTPs, token revocation |
 | AI            | Groq (LLaMA) — summarization & tagging     |
+| Semantic search | LangChain.js + Gemini embeddings + MongoDB Atlas Vector Search, over encrypted chunks |
 | Auth          | JWT (access + refresh tokens)              |
 | Security      | AES-256-GCM envelope encryption, pluggable KMS, audit log |
 | Deployment    | Vercel (frontend), Render (backend)        |
@@ -68,6 +69,33 @@ Threat model, diagrams, trade-offs and runbooks: **[docs/SECURITY_ARCHITECTURE.m
 
 ---
 
+## 🔎 Semantic Search (LangChain)
+
+The "Deep Recall" search finds saves by **meaning**, not just by matching words. It's built with [LangChain.js](https://js.langchain.com) in `corpus-server/services/semantic/`, and it works with encryption at rest:
+
+| Step | LangChain piece | File |
+|---|---|---|
+| Item → `Document` (`pageContent` + `metadata`) | `@langchain/core/documents` | `indexer.js` |
+| Split long text into overlapping chunks | `RecursiveCharacterTextSplitter` | `indexer.js` |
+| Text → 768-d vectors (Gemini `gemini-embedding-001`) | `GoogleGenerativeAIEmbeddings` | `embeddings.js` |
+| Find the nearest chunks with `$vectorSearch` | `MongoDBAtlasVectorSearch` | `vectorStore.js` |
+| Query → best chunks → best items | `similaritySearchVectorWithScore` | `search.js` |
+
+**How encryption fits in:** the decrypted text is split and embedded in memory, then each chunk is saved through the `ItemChunk` model, which encrypts its text with the owner's key. MongoDB only ever holds the vectors and ciphertext. On a search, LangChain returns the ids of the nearest chunks; they're loaded through Mongoose, which decrypts them for their owner only. PDF pages use the same collection and index.
+
+Items are indexed automatically when they're saved or edited. Without Atlas (local MongoDB, tests), an in-app cosine engine takes over automatically.
+
+**One-time setup** (in `corpus-server/`, with `MONGO_URI`, `DATA_ENCRYPTION_KEY` and `GEMINI_API_KEY` set in `.env`):
+
+```bash
+npm run search:setup     # creates the Atlas Vector Search index (waits until it's ready)
+npm run search:reindex   # embeds all existing items, stored encrypted
+```
+
+Tuning knobs (chunk size, overlap, minimum score) live in `services/semantic/config.js`. The server logs the top scores (never the text) for every semantic query, so you can pick a sensible `SEMANTIC_MIN_SCORE`.
+
+---
+
 ## 🚀 Getting Started
 
 ### Prerequisites
@@ -75,6 +103,7 @@ Threat model, diagrams, trade-offs and runbooks: **[docs/SECURITY_ARCHITECTURE.m
 - MongoDB instance (local or Atlas)
 - Redis (optional locally; recommended in production). `docker compose up -d` starts both
 - Groq API key
+- Gemini API key (for semantic search embeddings)
 
 ### Setup
 

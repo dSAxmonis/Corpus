@@ -1,11 +1,8 @@
-import mongoose from 'mongoose'
 import Item from '../models/Item.js'
-import { generateEmbedding } from '../services/embedding.js'
 import { blindIndexFor } from '../services/crypto.js'
 import { presentItem } from '../services/media.js'
-import { searchDocumentsByKeyword, searchDocumentsByVector } from '../services/search/documentSearch.js'
-import { vectorQuery } from '../services/search/vectorStore.js'
-import { tokenize } from '../services/search/tokenize.js'
+import { searchDocumentsByKeyword } from '../services/search/documentSearch.js'
+import { semanticSearch } from '../services/semantic/search.js'
 
 // Max items scanned for in-app keyword search (content is encrypted at rest,
 // so MongoDB can't run $text / $regex over it).
@@ -68,74 +65,6 @@ export function buildSearchQuery(q) {
   return q.trim().split(/\s+/).filter(Boolean)
 }
 
-/**
- * Executes a MongoDB Atlas $vectorSearch query using the 'vector_index' index.
- * Handles userId filtering, post-matching for deleted/archived status, and score projection.
- */
-export async function executeVectorSearch({ userId, queryText, limit = 40, type, tag, spaceId, queryVector }) {
-  // Use RETRIEVAL_QUERY task type specifically tuned for search queries
-  queryVector ??= await generateEmbedding(queryText, 'RETRIEVAL_QUERY')
-  if (!queryVector || !Array.isArray(queryVector)) {
-    return []
-  }
-
-  const matchStage = {
-    deletedAt: null,
-    archived: false,
-  }
-  if (type) matchStage.type = type
-  if (tag) matchStage.tagIndex = await blindIndexFor(userId, tag, 'Item.tags')
-  if (spaceId && mongoose.isValidObjectId(spaceId)) matchStage.spaceId = new mongoose.Types.ObjectId(spaceId)
-
-  const rawResults = await vectorQuery(Item, {
-    indexName: 'vector_index',
-    userId,
-    queryVector,
-    k: Math.max(limit * 2, 30),
-    filter: matchStage,
-    project: { embedding: 0, tagIndex: 0, urlHash: 0 },
-  })
-  if (!rawResults || rawResults.length === 0) return []
-
-  // Meaningful query words only (no stopwords like "at", "if", "my")
-  const keywords = tokenize(queryText).filter(w => w.length >= 3)
-  const topVectorScore = rawResults[0]?.score || 0
-
-  // Hybrid relevance: semantic similarity + a small bonus per whole-word keyword hit
-  const scored = rawResults.map(item => {
-    const textBlob = [
-      item.title,
-      Array.isArray(item.tags) ? item.tags.join(' ') : '',
-      item.summary,
-      item.note,
-      item.content,
-      item.contentType,
-    ].filter(Boolean).join(' ').toLowerCase()
-
-    const matched = keywords.filter(kw => hasWholeWord(textBlob, kw)).length
-    const keywordBonus = Math.min(0.15, matched * 0.05)
-    // A keyword hit only rescues a weak semantic score when it covers most of the query
-    const hasKeyword = keywords.length > 0 && matched / keywords.length >= 0.5
-    const vectorScore = item.score || 0
-    const finalScore = vectorScore + keywordBonus
-
-    return { item, finalScore, vectorScore, hasKeyword }
-  })
-
-  // Filter out noise cards that have zero keyword match and low similarity
-  // Discard items that fall too far below the top relevance score to avoid dumping unrelated cards
-  const minThreshold = Math.max(0.795, topVectorScore - 0.065)
-  // Inclusion is decided on meaning (vector score); keyword bonuses only affect the order
-  const filtered = scored.filter(s => s.hasKeyword || s.vectorScore >= minThreshold)
-
-  filtered.sort((a, b) => b.finalScore - a.finalScore)
-
-  return filtered.slice(0, limit).map(s => ({
-    ...s.item,
-    score: s.finalScore,
-  }))
-}
-
 /** Item-level filters shared by every search path. */
 async function itemFilterFor(req, baseQuery) {
   const filter = { ...baseQuery }
@@ -190,39 +119,25 @@ export async function smartSearch(req, res) {
     // ── NON-EMPTY SEARCH ──
     const limit = Math.min(parseInt(req.query.limit) || 40, 50)
 
-    // 1. Primary path for Deep Recall / Vector Search
+    // 1. Deep Recall: semantic search (LangChain retriever over encrypted chunks)
+    let fallbackReason = null
     if (mode === 'vector' || mode === 'deep') {
       try {
-        const queryVector = await generateEmbedding(q, 'RETRIEVAL_QUERY')
-        const vectorResults = await executeVectorSearch({
+        const hits = await semanticSearch({
           userId: req.user.id,
-          queryText: q,
-          queryVector,
+          query: q,
+          itemFilter: await itemFilterFor(req, baseQuery),
           limit,
-          type: req.query.type,
-          tag: req.query.tag,
-          spaceId: req.query.spaceId,
         })
-
-        // Pages inside documents (best-effort: needs the Atlas chunk index)
-        const docHits = queryVector
-          ? await searchDocumentsByVector({ userId: req.user.id, queryVector, itemFilter: await itemFilterFor(req, baseQuery), limit, q })
-              .catch(err => { console.warn('[smartSearch] chunk vector search unavailable:', err.message); return [] })
-          : []
-
-        const merged = new Map(vectorResults.map(i => [String(i._id), { out: presentItem(i), score: i.score || 0 }]))
-        for (const h of docHits) {
-          const id = String(h.item._id)
-          const prev = merged.get(id)
-          if (!prev || prev.score < h.score) merged.set(id, { out: { ...presentItem(h.item), score: h.score, match: h.match }, score: h.score })
-          else prev.out.match ??= h.match
-        }
-        if (merged.size > 0) {
-          const items = [...merged.values()].sort((a, b) => b.score - a.score).slice(0, limit).map(m => m.out)
+        if (hits.length > 0) {
+          const items = hits.map(h => ({ ...presentItem(h.item), score: h.score, ...(h.match && { match: h.match }) }))
           return res.json({ items, mode: 'vector' })
         }
+        fallbackReason = 'no_semantic_matches'
       } catch (vectorErr) {
-        console.warn('[smartSearch] Vector search failed, falling back to text search:', vectorErr.message)
+        // Say so instead of silently switching: the client shows "keyword matches"
+        console.warn('[smartSearch] semantic search failed, using keyword search:', vectorErr.message)
+        fallbackReason = 'semantic_search_error'
       }
     }
 
@@ -246,7 +161,7 @@ export async function smartSearch(req, res) {
       .slice(0, limit)
       .map(m => (m.match ? { ...presentItem(m.item), match: m.match } : presentItem(m.item)))
 
-    return res.json({ items, mode: 'text' })
+    return res.json({ items, mode: 'text', ...(fallbackReason && { fallbackReason }) })
   } catch (err) {
     console.error('[smartSearch]', err.message)
     return res.status(500).json({ error: 'Search failed', details: err.message })

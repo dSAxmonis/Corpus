@@ -1,17 +1,13 @@
-import mongoose from 'mongoose'
 import Item from '../../models/Item.js'
 import ItemChunk from '../../models/ItemChunk.js'
 import { getUserCipher } from '../crypto.js'
 import { prefixKeys, queryTerms, queryKey, normalizeText } from './tokenize.js'
-import { vectorQuery } from './vectorStore.js'
 
 /**
  * Search inside documents (PDF pages), returning the owning items with the
  * best-matching page and a snippet.
  */
 const MAX_CHUNK_CANDIDATES = 300
-// (1 + cos) / 2 — unrelated text sits around 0.72–0.76 with gemini-embedding-001
-const MIN_CHUNK_SCORE = 0.79
 // Short lead-in so the matched word survives a 2-line clamp on the card
 const SNIPPET_BEFORE = 30
 const SNIPPET_AFTER = 160
@@ -105,32 +101,5 @@ export async function searchDocumentsByKeyword({ userId, q, itemFilter }) {
   return itemsForChunks(scored, itemFilter)
 }
 
-/**
- * Semantic search over chunk embeddings (Atlas Vector Search index
- * `chunk_vector_index` — see scripts/createSearchIndexes.js).
- */
-export async function searchDocumentsByVector({ userId, queryVector, itemFilter, limit = 40, q = '' }) {
-  const raw = await vectorQuery(ItemChunk, {
-    indexName: 'chunk_vector_index',
-    userId,
-    queryVector,
-    k: limit * 3,
-    project: { userId: 1, itemId: 1, pageStart: 1, pageEnd: 1, pageOffsets: 1, text: 1 },
-  })
-  if (!raw.length) return []
-  const top = raw[0].score
-  const scored = raw
-    .filter(c => c.score >= Math.max(MIN_CHUNK_SCORE, top - 0.08))
-    .map(chunk => ({
-      chunk,
-      score: chunk.score,
-      // Semantic hit: anchor on a query word if the chunk happens to contain one
-      ...(() => {
-        const terms = queryTerms(q)
-        const at = findAnchor(chunk.text, terms, q)
-        const page = pageAt(chunk, at)
-        return { match: { pageStart: page, pageEnd: page, snippet: makeSnippet(chunk.text, terms, at), terms, semantic: true } }
-      })(),
-    }))
-  return itemsForChunks(scored, itemFilter)
-}
+// Semantic search over chunks (PDF pages and item text) lives in
+// services/semantic/search.js.

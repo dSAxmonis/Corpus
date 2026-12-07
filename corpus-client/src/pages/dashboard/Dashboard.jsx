@@ -540,6 +540,7 @@ export default function Dashboard() {
         setSearchQuery={setSearchQuery}
         searchResults={searchResultsQuery.data?.items}
         searchMode={searchResultsQuery.data?.mode}
+        fallbackReason={searchResultsQuery.data?.fallbackReason}
         allRecentItems={allPages}
         isLoading={searchResultsQuery.isLoading}
         onSelectItem={(item) => setSelectedItem(item)}

@@ -103,7 +103,8 @@ export async function generateSummaryAndTags({ title, content, url, type }) {
   const truncatedContent = content ? content.slice(0, 4000) : ''
   inputText += `Content:\n${truncatedContent || '(No page body content could be extracted. Please generate summary and tags based on the URL and title alone. Do not hallucinate content.)'}`
 
-  console.log(`[ai] preparing summary and tags for item. Title: "${title || 'Untitled'}", Type: ${type}, Category: ${contentType}, input length: ${inputText.length}`)
+  // Never log the title or content: they're encrypted at rest and must not leak into server logs
+  console.log(`[ai] preparing summary and tags for item. Type: ${type}, Category: ${contentType}, input length: ${inputText.length}`)
 
   try {
     const result = await callGroq([
@@ -162,7 +163,7 @@ Return ONLY a valid JSON object matching this schema:
       }
       parsedObj = JSON.parse(cleaned)
     } catch (e) {
-      console.error('[ai] JSON parsing of AI output failed:', e.message, '| Raw content:', raw)
+      console.error('[ai] JSON parsing of AI output failed:', e.message, `| output length: ${raw?.length || 0}`)
       return { summary: '', tags: [], contentType, failed: true }
     }
 
@@ -207,13 +208,13 @@ Return ONLY a valid JSON object matching this schema:
     }
 
     if (normalizedTags.length < 4) {
-      console.error('[ai] Validation failed: less than 4 valid normalized tags:', normalizedTags)
+      console.error(`[ai] Validation failed: less than 4 valid normalized tags (got ${normalizedTags.length})`)
       return { summary: '', tags: [], contentType, failed: true }
     }
 
     const finalTags = normalizedTags.slice(0, 7) // maximum 7 tags
     
-    console.log(`[ai] AI generation succeeded. Summary: "${summary.slice(0, 50)}...", Tags: [${finalTags.join(', ')}]`)
+    console.log(`[ai] AI generation succeeded. Summary length: ${summary.length}, tags: ${finalTags.length}`)
     
     return {
       summary,

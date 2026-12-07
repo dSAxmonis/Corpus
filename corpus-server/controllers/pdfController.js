@@ -153,7 +153,7 @@ export async function getItemText(req, res) {
   try {
     const item = await Item.findOne({ _id: req.params.id, userId: req.user.id, deletedAt: null }).select('userId type')
     if (!item) return res.status(404).json({ error: 'Item not found' })
-    const chunks = await ItemChunk.find({ itemId: item._id, userId: req.user.id }).sort({ ordinal: 1 })
+    const chunks = await ItemChunk.find({ itemId: item._id, userId: req.user.id, kind: { $ne: 'item' } }).sort({ ordinal: 1 })
     return res.json({
       sections: chunks.map(c => ({ pageStart: c.pageStart, pageEnd: c.pageEnd, text: c.text })),
     })

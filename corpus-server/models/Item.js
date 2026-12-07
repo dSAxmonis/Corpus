@@ -41,7 +41,6 @@ const itemSchema = new mongoose.Schema(
       error: String,
     },
     aiFailed: { type: Boolean, default: false }, // explicit failure flag, not inferred from timing
-    embedding: { type: [Number], select: false }, // 768-dim vector for Atlas Vector Search
     // Blind indexes (keyed hashes) so we can filter by tag / dedupe URLs without storing plaintext
     tagIndex: { type: [String], select: false },
     urlHash: { type: String, select: false },

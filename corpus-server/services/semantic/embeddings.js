@@ -58,7 +58,18 @@ function assertVector(vector) {
 
 let instance = null
 
+/** True when an embeddings provider is available (a Gemini key, or a test double). */
+export const embeddingsConfigured = () => Boolean(instance || process.env.GEMINI_API_KEY)
+
 export function getEmbeddings() {
   if (!instance) instance = new GeminiRetrievalEmbeddings()
   return instance
+}
+
+/**
+ * Tests swap in a fake Embeddings object (same two methods) so they run
+ * offline with predictable vectors. Pass null to go back to Gemini.
+ */
+export function setEmbeddingsForTests(fake) {
+  instance = fake
 }

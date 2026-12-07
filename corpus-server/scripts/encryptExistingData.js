@@ -26,8 +26,11 @@ async function migrateItems(db, apply) {
     scanned++
     if (!doc.userId) { skipped++; continue }
     const tags = Array.isArray(doc.tags) ? doc.tags : []
+    const keyPoints = Array.isArray(doc.keyPoints) ? doc.keyPoints : []
+    const fileName = doc.file?.name
     const stale =
       ITEM_FIELDS.some(f => needsUpgrade(doc[f])) || tags.some(needsUpgrade) ||
+      keyPoints.some(needsUpgrade) || needsUpgrade(fileName) ||
       !Array.isArray(doc.tagIndex) || (doc.url && !doc.urlHash)
     if (!stale) continue
 
@@ -35,6 +38,8 @@ async function migrateItems(db, apply) {
     const $set = {}
     for (const f of ITEM_FIELDS) if (needsUpgrade(doc[f])) $set[f] = c.encrypt(doc[f], `Item.${f}`)
     $set.tags = tags.map(t => c.encrypt(t, 'Item.tags'))
+    if (keyPoints.some(needsUpgrade)) $set.keyPoints = keyPoints.map(k => c.encrypt(k, 'Item.keyPoints'))
+    if (needsUpgrade(fileName)) $set['file.name'] = c.encrypt(fileName, 'Item.file.name')
     $set.tagIndex = tags.map(t => c.blindIndex(c.decrypt(t, 'Item.tags'), 'Item.tags')).filter(Boolean)
     $set.urlHash = doc.url ? c.blindIndex(c.decrypt(doc.url, 'Item.url'), 'Item.url') : null
 

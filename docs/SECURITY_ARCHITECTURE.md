@@ -54,7 +54,8 @@ flowchart TD
 
 | Collection | Encrypted (AES-256-GCM) | Blind index (HMAC) | Plaintext (and why) |
 |---|---|---|---|
-| `items` | title, content, url, thumbnailUrl, faviconUrl, summary, note, tags[] | `tagIndex[]` (tag filter), `urlHash` (duplicate detection) | `userId`, `spaceId`, `type`, `contentType`, `status`, timestamps (needed for queries/sorting); `embedding` (needed by Atlas Vector Search, §6) |
+| `items` | title, content, url, thumbnailUrl, faviconUrl, summary, tldr, note, file name, tags[], keyPoints[] | `tagIndex[]` (tag filter), `urlHash` (duplicate detection) | `userId`, `spaceId`, `type`, `contentType`, `status`, timestamps (needed for queries/sorting) |
+| `itemchunks` | text (LangChain chunks of every item, and PDF pages) | `tokenIndex[]` (PDF word index) | `userId`, `itemId`, `kind`, `ordinal`, page numbers; `embedding` (needed by Atlas Vector Search, §6) |
 | `spaces` | name | — | `userId`, `color`, timestamps |
 | `users` | — | — | email (login lookup), name, plan; `passwordHash` is bcrypt; `refreshTokens` are SHA-256 hashes |
 | `otps` | — | — | `otpHash` is HMAC-SHA256 keyed by a server secret |
@@ -138,7 +139,7 @@ flowchart LR
 - **Parsing is untrusted-input handling.** A magic-byte check comes first; PDF.js then runs in a `worker_thread` with `isEvalSupported: false`, no font loading, a heap cap and a wall-clock timeout. Password-protected PDFs are rejected with a clear message.
 - **Every page is searchable** through `itemchunks` (~1,200 characters, with page offsets so hits report the exact page):
   - *Keyword*: an **encrypted inverted index**, i.e. per-user HMACs of each word, matched by an indexed `$all` query. MongoDB never sees a word, and the lookup needs no scan.
-  - *Semantic*: chunk embeddings searched through `services/search/vectorStore.js`, which has two backends. It uses Atlas `$vectorSearch` (`npm run search:indexes`) when available and otherwise falls back automatically to exact in-app cosine similarity, so Deep Recall also works on local and self-hosted MongoDB. Both use the same score scale. Results are admitted by semantic score; keyword hits only re-rank them.
+  - *Semantic*: chunk embeddings searched through `services/semantic/` (LangChain.js). It uses Atlas `$vectorSearch` via LangChain's `MongoDBAtlasVectorSearch` (`npm run search:setup`) when available and otherwise falls back automatically to exact in-app cosine similarity, so Deep Recall also works on local and self-hosted MongoDB. Both use the same score scale.
 - **Summaries** use map → reduce over evenly sampled sections (capped per plan). Document text is fenced as untrusted data, and the output is schema-validated (prompt-injection hardening).
 - **AI routing policy** (`services/ai/router.js`): private content only goes to providers in `AI_PRIVATE_PROVIDERS`. `aiOptOut` items never go to any provider, but remain keyword-searchable because indexing is local. Switching it on deletes the item's existing vectors.
 - **Durable jobs**: a MongoDB-backed queue with atomic claim, lease expiry (crash recovery), exponential backoff, and a credit refund after the final failure. Handlers are idempotent.
