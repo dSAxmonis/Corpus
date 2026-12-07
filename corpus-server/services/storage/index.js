@@ -20,7 +20,9 @@ export function getStorage() {
 }
 export const resetStorage = () => { driver = undefined }
 
-export const fileKey = (userId, itemId) => `corpus/files/u/${userId}/${itemId}.bin`
+// No file extension: Cloudinary refuses raw uploads ending in .bin, and the
+// blob is ciphertext anyway. (Already-stored files keep their saved key.)
+export const fileKey = (userId, itemId) => `corpus/files/u/${userId}/${itemId}`
 const ctx = itemId => `File.${itemId}`
 
 export async function putEncryptedFile({ userId, itemId, buffer }) {

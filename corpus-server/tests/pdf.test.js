@@ -185,6 +185,13 @@ describe('PDF documents', { skip: skipNoDb }, () => {
 })
 
 describe('document summary helpers', () => {
+  test('file keys have no extension (Cloudinary rejects raw .bin uploads)', async () => {
+    const { fileKey } = await import('../services/storage/index.js')
+    const key = fileKey('u1', 'i1')
+    assert.equal(key, 'corpus/files/u/u1/i1')
+    assert.ok(!/\.\w+$/.test(key))
+  })
+
   test('TLDR is hard-capped at 30 words', async () => {
     setupEnv('unused')
     const { limitWords } = await import('../services/ai/documentSummary.js')
