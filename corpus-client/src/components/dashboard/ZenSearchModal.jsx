@@ -1,6 +1,10 @@
 import { useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import ItemCard from './ItemCard.jsx'
+import { useWindowSize } from '../../hooks/useWindowSize.js'
+
+// Same columns as the dashboard masonry
+const columnsFor = width => (width >= 1280 ? 5 : width >= 1024 ? 4 : width >= 768 ? 3 : width >= 640 ? 2 : 1)
 
 /**
  * Ambient Square Dots Canvas
@@ -99,6 +103,7 @@ export default function ZenSearchModal({
   onDeleteItem,
 }) {
   const inputRef = useRef(null)
+  const columnCount = columnsFor(useWindowSize().width)
 
   // Lock background scroll when Zen mode is active
   useEffect(() => {
@@ -309,13 +314,19 @@ export default function ZenSearchModal({
                     <p className="font-mono text-xs uppercase tracking-widest">Searching your mind...</p>
                   </div>
                 ) : searchResults && searchResults.length > 0 ? (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5">
-                    {searchResults.map((item) => (
-                      <div
-                        key={item._id}
-                        className="cursor-pointer transition-transform hover:scale-[1.02] active:scale-[0.99]"
-                      >
-                        <ItemCard item={item} onClick={onSelectItem} onDelete={onDeleteItem} />
+                  /* Masonry: each column stacks its cards tightly, so short cards leave no gaps.
+                     Results are dealt left → right, so the best matches stay in the top row. */
+                  <div className="flex gap-5 items-start">
+                    {Array.from({ length: columnCount }, (_, col) => (
+                      <div key={col} className="flex-1 min-w-0 flex flex-col gap-5">
+                        {searchResults.filter((_, i) => i % columnCount === col).map(item => (
+                          <div
+                            key={item._id}
+                            className="cursor-pointer transition-transform hover:scale-[1.02] active:scale-[0.99]"
+                          >
+                            <ItemCard item={item} onClick={onSelectItem} onDelete={onDeleteItem} />
+                          </div>
+                        ))}
                       </div>
                     ))}
                   </div>
