@@ -13,7 +13,7 @@ const NAV_CARDS = [
     waves: ['#faa200', '#9439f9', '#ea5834', '#1d52d8'],
   },
   {
-    num: '01',
+    num: '02',
     label: 'Features',
     bg: 'bg-[#faa200]',
     bgImg: '/images/pricing-1.jpg',
@@ -22,15 +22,15 @@ const NAV_CARDS = [
     waves: ['#1d52d8', '#9439f9', '#ea5834', '#faa200'],
   },
   {
-    num: '02',
+    num: '03',
     label: 'Pricing',
     bg: 'bg-[#ea5834]',
     bgImg: '/images/pricing-2.jpg',
-    href: '#pricing-section',
+    href: '#pricing',
     waves: ['#1d52d8', '#9439f9', '#faa200', '#ea5834'],
   },
   {
-    num: '03',
+    num: '04',
     label: 'How it works',
     bg: 'bg-[#258b30]',
     bgImg: '/images/pricing-1.jpg',
@@ -39,6 +39,24 @@ const NAV_CARDS = [
     waves: ['#faa200', '#9439f9', '#ea5834', '#258b30'],
   },
 ];
+
+/**
+ * Smooth-scroll to a landing section (or the top for "#"), keeping the URL clean.
+ * Runs after the mobile menu has closed so the layout has settled, and leaves
+ * room for the sticky mobile header.
+ */
+function scrollToSection(e, href) {
+  e.preventDefault();
+  const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (href === '#') return window.scrollTo({ top: 0, behavior });
+    const el = document.querySelector(href);
+    if (!el) return;
+    const bar = document.querySelector('.landing-sidebar');
+    const offset = window.innerWidth < 1024 && bar ? bar.getBoundingClientRect().height : 0;
+    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - offset, behavior });
+  }));
+}
 
 export function FollowButton({ className = '' }) {
   const [isHovered, setIsHovered] = useState(false);
@@ -130,7 +148,7 @@ export default function Sidebar() {
             <a
               key={idx}
               href={card.href}
-              onClick={() => setIsOpen(false)}
+              onClick={(e) => { setIsOpen(false); scrollToSection(e, card.href); }}
               className="side-nav-card relative overflow-hidden rounded-xl w-full flex-1 min-h-[68px] block no-underline group select-none cursor-pointer"
             >
               {/* Base background color & tactile paper texture */}
