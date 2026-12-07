@@ -289,6 +289,22 @@ export default function SaveComposer({ isOpen, onClose, onSave, isSaving, initia
                     </div>
                   )}
 
+                  {/* Decide BEFORE saving: once sent to an AI provider, it can't be un-sent */}
+                  {type !== 'pdf' && (
+                    <label className="flex items-start gap-3 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={aiOptOut}
+                        onChange={e => setAiOptOut(e.target.checked)}
+                        className="mt-0.5 w-4 h-4 accent-black"
+                      />
+                      <span className="text-[13px] font-circular text-gray-600 leading-snug">
+                        <b className="text-black">Keep away from AI.</b> It's still encrypted and findable by keyword search,
+                        but never sent to an AI provider — so no summary, auto-tags or search by meaning.
+                      </span>
+                    </label>
+                  )}
+
                   {error && <p className="text-[12.5px] text-red-600 font-circular">{error}</p>}
                 </form>
               </div>

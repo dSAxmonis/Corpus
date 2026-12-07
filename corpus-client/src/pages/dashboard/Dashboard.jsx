@@ -125,10 +125,10 @@ export default function Dashboard() {
       }
       if (type === 'image') {
         const { url: uploadedUrl } = await uploadImage(imageFile)
-        return createItem({ type, thumbnailUrl: uploadedUrl, title, spaceId })
+        return createItem({ type, thumbnailUrl: uploadedUrl, title, spaceId, aiOptOut })
       }
-      if (type === 'link') return createItem({ type, url, spaceId })
-      return createItem({ type, content, title, spaceId })
+      if (type === 'link') return createItem({ type, url, spaceId, aiOptOut })
+      return createItem({ type, content, title, spaceId, aiOptOut })
     },
     onSuccess: (data) => {
       setUploadProgress(null)

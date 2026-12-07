@@ -96,6 +96,30 @@ describe('API: encryption at rest, access log, auth hardening, deletion', { skip
     assert.equal((await alice.get('/spaces')).body.spaces[0].name, 'Taxes 2026')
   })
 
+  test('"keep away from AI" chosen before saving: no AI job ever runs', async () => {
+    const passwordHash = await bcrypt.hash('correct horse battery', 4)
+    await User.create({ email: 'erin@test.dev', name: 'Erin', passwordHash, credits: 50 })
+    const erin = await signIn('erin@test.dev')
+
+    const saved = [
+      await erin.post('/items', { type: 'note', content: 'private diary entry', aiOptOut: true }),
+      await erin.post('/items', { type: 'quote', content: 'a private quote', aiOptOut: true }),
+      await erin.post('/items', { type: 'image', thumbnailUrl: 'https://example.com/a.png', title: 'private photo', aiOptOut: true }),
+    ]
+    for (const r of saved) {
+      assert.equal(r.status, 201, JSON.stringify(r.body))
+      assert.equal(r.body.item.aiOptOut, true)
+      assert.equal(r.body.item.status, 'ready', 'nothing pending: AI never starts')
+    }
+    assert.equal((await erin.post('/items', { type: 'note', content: 'x', aiOptOut: 'yes' })).status, 400, 'must be a boolean')
+
+    await wait(500)
+    const ids = saved.map(r => new mongoose.Types.ObjectId(r.body.item._id))
+    assert.equal(await db.collection('itemchunks').countDocuments({ itemId: { $in: ids } }), 0, 'no search vectors')
+    const log = await erin.get('/account/access-log')
+    assert.ok(!log.body.entries.some(e => e.actor === 'system'), 'no background AI job read these items')
+  })
+
   test('access log records user and system decrypts, without content', async () => {
     await alice.get('/items')
     // The background AI job flushes its entry when it finishes (it retries the

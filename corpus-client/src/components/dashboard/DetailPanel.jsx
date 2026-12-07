@@ -419,7 +419,9 @@ export default function DetailPanel({ item: initialItem, onClose, onDelete, onUp
                 {item.docType && item.docType !== 'other' && <p>type: {item.docType.replace(/-/g, ' ')}</p>}
               </div>
 
-              {/* AI PRIVACY SWITCH */}
+              {/* AI PRIVACY SWITCH: PDFs only. Other items choose "Keep away from AI"
+                  before saving, because once text is sent to an AI provider it can't be un-sent. */}
+              {isPdf ? (
               <div className="flex items-start justify-between gap-3 pt-3 border-t border-line">
                 <div>
                   <p className="font-mono text-[10px] uppercase tracking-wider text-muted">AI processing</p>
@@ -437,6 +439,12 @@ export default function DetailPanel({ item: initialItem, onClose, onDelete, onUp
                   <span className={`absolute top-[2px] w-4 h-4 rounded-full transition-all ${item.aiOptOut ? 'left-[2px] bg-ink' : 'left-[20px] bg-white'}`} />
                 </button>
               </div>
+              ) : item.aiOptOut ? (
+                <div className="pt-3 border-t border-line">
+                  <p className="font-mono text-[10px] uppercase tracking-wider text-muted">AI processing</p>
+                  <p className="text-[11.5px] text-muted leading-snug mt-1">Off — kept away from AI when it was saved. Never sent to an AI provider.</p>
+                </div>
+              ) : null}
             </div>
 
             {/* footer */}

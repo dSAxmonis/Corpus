@@ -22,6 +22,8 @@ const createItemSchema = z.object({
   content: z.string().max(5000).optional(),
   thumbnailUrl: z.string().max(2048).optional(), // http(s) URL or the caller's own private media ref
   spaceId: z.string().nullable().optional(),
+  // "Keep away from AI", chosen before saving: the item is never sent to any AI provider
+  aiOptOut: z.boolean().optional(),
 })
 
 
@@ -104,7 +106,7 @@ export async function createItem(req, res) {
   if (!parsed.success) {
     return res.status(400).json({ error: 'Invalid input', details: parsed.error.flatten() })
   }
-  const { type, url, title, content, thumbnailUrl, spaceId } = parsed.data
+  const { type, url, title, content, thumbnailUrl, spaceId, aiOptOut = false } = parsed.data
   if (thumbnailUrl && (isMediaRef(thumbnailUrl) ? !isOwnedRef(thumbnailUrl, req.user.id) : !/^https?:\/\//i.test(thumbnailUrl))) {
     return res.status(400).json({ error: 'Invalid thumbnailUrl' })
   }
@@ -115,7 +117,9 @@ export async function createItem(req, res) {
       userId: req.user.id,
       type, title, content, thumbnailUrl,
       spaceId: spaceId || null,
-      status: 'pending_ai',
+      aiOptOut,
+      // Nothing to wait for when AI is off
+      status: aiOptOut ? 'ready' : 'pending_ai',
     }
 
     if (type === 'link') {
@@ -175,6 +179,9 @@ export async function createItem(req, res) {
     }
 
     res.status(201).json({ item: presentItem(item), remainingCredits: user.credits })
+
+    // Kept away from AI: never sent to Groq (summary/tags) or Gemini (search vectors)
+    if (item.aiOptOut) return
 
     // Kick off AI processing in the background asynchronously
     processItemAI(item).catch(err => {
