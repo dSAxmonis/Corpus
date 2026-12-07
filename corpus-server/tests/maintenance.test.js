@@ -32,9 +32,6 @@ describe('maintenance jobs', { skip: skipNoDb }, () => {
     assert.equal(await purgeTrash(), 1)
     const left = (await Item.find({ userId })).map(i => i.content).sort()
     assert.deepEqual(left, ['live', 'recent trash'])
-
-    const log = await db.collection('auditlogs').findOne({ userId, actor: 'system' })
-    assert.equal(log.purpose, 'Permanently deleting items from trash')
   })
 
   test('migration upgrades plaintext rows and drops the text index', async () => {

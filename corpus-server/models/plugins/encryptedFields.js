@@ -1,5 +1,4 @@
 import { getUserCipher } from '../../services/crypto.js'
-import { recordAccess } from '../../services/requestContext.js'
 
 /**
  * Mongoose plugin: transparent, per-user field encryption.
@@ -12,8 +11,7 @@ import { recordAccess } from '../../services/requestContext.js'
  *   })
  *
  * Every document must carry a `userId`: it selects the owner's key and is
- * bound into each ciphertext. Reads are recorded in the request context so
- * they appear in the owner's access log.
+ * bound into each ciphertext.
  *
  * Covered: save/create, findOneAndUpdate, updateOne, updateMany, find,
  * findOne, findOneAndDelete, aggregate. NOT covered (don't use them on
@@ -56,7 +54,6 @@ export default function encryptedFieldsPlugin(schema, { model, fields = [], arra
       if (!ciphers.has(uid)) ciphers.set(uid, await getUserCipher(uid))
       const cipher = ciphers.get(uid)
 
-      let touched = false
       for (const path of allEncrypted) {
         const current = mdoc ? doc.get(path) : doc[path]
         if (current === undefined || current === null) continue
@@ -67,9 +64,7 @@ export default function encryptedFieldsPlugin(schema, { model, fields = [], arra
         } else {
           doc[path] = plain
         }
-        touched = true
       }
-      if (touched) recordAccess(model, uid, doc._id)
     }
   }
 

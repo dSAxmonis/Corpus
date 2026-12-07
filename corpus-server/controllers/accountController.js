@@ -13,21 +13,18 @@ import { deleteFile } from '../services/storage/index.js'
 import { shredUserKey } from '../services/keys/keyService.js'
 import { destroyMedia, presentItem } from '../services/media.js'
 import { auditEvent } from '../services/audit.js'
-import { getContext } from '../services/requestContext.js'
 import { getEnv } from '../config/env.js'
 
 const isProd = process.env.NODE_ENV === 'production'
 const cookieOpts = { httpOnly: true, secure: isProd, sameSite: isProd ? 'none' : 'lax' }
 
-// ── Access log ────────────────────────────────────────────────────────────
+// ── Sign-in history ───────────────────────────────────────────────────────
 
-/** GET /api/account/access-log?cursor=<id>&limit=50&type=data.access|auth */
-export async function listAccessLog(req, res) {
+/** GET /api/account/sign-ins?cursor=<id>&limit=50 — security events only (sign-ins, lockouts, …) */
+export async function listSignIns(req, res) {
   try {
     const limit = Math.min(parseInt(req.query.limit) || 50, 200)
-    const query = { userId: req.user.id }
-    if (req.query.type === 'data.access') query.type = 'data.access'
-    else if (req.query.type === 'auth') query.type = { $regex: /^auth\./ }
+    const query = { userId: req.user.id, type: { $regex: /^auth\./ } }
     if (req.query.cursor && mongoose.isValidObjectId(req.query.cursor)) query._id = { $lt: req.query.cursor }
 
     const entries = await AuditLog.find(query).sort({ _id: -1 }).limit(limit + 1).lean()
@@ -35,15 +32,10 @@ export async function listAccessLog(req, res) {
     const page = (hasMore ? entries.slice(0, limit) : entries).map(e => ({
       id: e._id,
       at: e.createdAt,
-      actor: e.actor,
       type: e.type,
       purpose: e.purpose,
-      action: e.action,
-      resources: (e.resources || []).map(r => ({ model: r.model, count: r.count })),
       ip: e.ip,
       userAgent: e.userAgent,
-      repeat: e.repeat || 1,
-      lastAt: e.lastAt,
     }))
     return res.json({
       entries: page,
@@ -51,29 +43,8 @@ export async function listAccessLog(req, res) {
       retentionDays: getEnv().AUDIT_RETENTION_DAYS,
     })
   } catch (err) {
-    console.error('[listAccessLog]', err.message)
-    return res.status(500).json({ error: 'Failed to load access log' })
-  }
-}
-
-const csvCell = v => `"${String(v ?? '').replace(/"/g, '""')}"`
-
-/** GET /api/account/access-log/download — full retention window as CSV */
-export async function downloadAccessLog(req, res) {
-  try {
-    const entries = await AuditLog.find({ userId: req.user.id }).sort({ createdAt: -1 }).lean()
-    const header = ['time', 'last_time', 'times', 'actor', 'type', 'purpose', 'items_accessed', 'spaces_accessed', 'ip', 'user_agent', 'request_id']
-    const rows = entries.map(e => {
-      const count = m => (e.resources || []).filter(r => r.model === m).reduce((s, r) => s + r.count, 0)
-      return [e.createdAt.toISOString(), (e.lastAt || e.createdAt).toISOString(), e.repeat || 1, e.actor, e.type, e.purpose, count('Item'), count('Space'), e.ip, e.userAgent, e.requestId]
-        .map(csvCell).join(',')
-    })
-    res.setHeader('Content-Type', 'text/csv; charset=utf-8')
-    res.setHeader('Content-Disposition', `attachment; filename="corpus-access-log-${new Date().toISOString().slice(0, 10)}.csv"`)
-    return res.send([header.join(','), ...rows].join('\n'))
-  } catch (err) {
-    console.error('[downloadAccessLog]', err.message)
-    return res.status(500).json({ error: 'Failed to export access log' })
+    console.error('[listSignIns]', err.message)
+    return res.status(500).json({ error: 'Failed to load sign-in history' })
   }
 }
 
@@ -169,9 +140,6 @@ export async function deleteAccount(req, res) {
     ])
     await User.deleteOne({ _id: userId })
     await revokeAllAccessTokens(userId)
-
-    // Don't write an access-log entry for a user that no longer exists
-    getContext()?.access.delete(String(userId))
 
     res.clearCookie('refreshToken', cookieOpts)
     res.clearCookie('accessToken', cookieOpts)

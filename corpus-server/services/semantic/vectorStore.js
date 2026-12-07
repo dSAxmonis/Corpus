@@ -19,7 +19,7 @@ import { SEMANTIC } from './config.js'
  * Reading is where LangChain helps: MongoDBAtlasVectorSearch builds the
  * $vectorSearch pipeline for us. It only ever sees ids, scores and ciphertext;
  * we then load the matching chunks through Mongoose, which decrypts them for
- * the owner and records the read in their access log.
+ * the owner.
  *
  * Two backends, picked by VECTOR_SEARCH_BACKEND:
  *   atlas — Atlas Vector Search through LangChain (needs `npm run search:setup`)

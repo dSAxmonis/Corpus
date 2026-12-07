@@ -33,7 +33,7 @@ const FACTS = [
 ]
 
 const HONEST = [
-  ['Is Corpus end-to-end encrypted?', 'No. To tag, summarise and search your saves, our servers have to read them, so they decrypt content only while doing that work. We chose this so features like Deep Recall work, and every one of those reads appears in your access log.'],
+  ['Is Corpus end-to-end encrypted?', 'No. To tag, summarise and search your saves, our servers have to read them, so they decrypt content only while doing that work. We chose this so features like Deep Recall work. You can keep any item away from AI when you save it.'],
   ['Who else sees my content?', 'To generate tags, summaries and search embeddings, text is sent to our AI processing partners (Groq and Google Gemini) over encrypted connections. Images you upload are stored with Cloudinary in private storage.'],
   ['What isn’t encrypted?', 'Your email address and name (needed to sign in), and item metadata such as type, dates and which space an item is in. Search embeddings are numeric vectors used for semantic search and are not encrypted.'],
   ['Can I take my data with me?', 'Yes. Settings → Export gives you everything you’ve saved as a JSON file, at any time.'],
@@ -99,7 +99,7 @@ export default function Security() {
 
         <section className="py-14 border-t border-black flex flex-col sm:flex-row sm:items-center justify-between gap-6">
           <p className="text-[22px] font-bold font-roc max-w-[560px]">
-            See your own access log, export your data, or delete your account at any time.
+            See your sign-in history, export your data, or delete your account at any time.
           </p>
           <Link to="/settings" className="self-start px-6 py-3 rounded-full border-2 border-black text-[13px] font-bold font-circular uppercase tracking-wider bg-black text-white hover:bg-[#f74700] transition-colors">
             Privacy settings

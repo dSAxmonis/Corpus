@@ -30,8 +30,7 @@ const createItemSchema = z.object({
 // Background processor helper for AI summarization & tagging
 // it goto generateTagandSummary function in services OpenAI
 export function processItemAI(item) {
-  // Runs after the response is sent, as the `system` actor, so the decrypts it
-  // performs are attributed honestly in the user's access log.
+  // Runs after the response is sent, as the `system` actor
   return runAsSystem('AI tagging & summary', () => processItemAIInner(item))
 }
 

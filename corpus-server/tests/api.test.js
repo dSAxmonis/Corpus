@@ -4,7 +4,7 @@ import { setupEnv, connectFresh, startServer, skipNoDb, wait, teardown } from '.
 
 setupEnv('corpus_test_api')
 
-describe('API: encryption at rest, access log, auth hardening, deletion', { skip: skipNoDb }, () => {
+describe('API: encryption at rest, sign-in history, auth hardening, deletion', { skip: skipNoDb }, () => {
   let mongoose, srv, db, User, bcrypt, hashOtp
   let alice, bob
 
@@ -116,34 +116,23 @@ describe('API: encryption at rest, access log, auth hardening, deletion', { skip
     await wait(500)
     const ids = saved.map(r => new mongoose.Types.ObjectId(r.body.item._id))
     assert.equal(await db.collection('itemchunks').countDocuments({ itemId: { $in: ids } }), 0, 'no search vectors')
-    const log = await erin.get('/account/access-log')
-    assert.ok(!log.body.entries.some(e => e.actor === 'system'), 'no background AI job read these items')
+    const items = await db.collection('items').find({ _id: { $in: ids } }).toArray()
+    assert.ok(items.every(i => i.status === 'ready' && !i.summary), 'no AI summary was ever made')
   })
 
-  test('access log records user and system decrypts, without content', async () => {
+  test('sign-in history lists security events only, without content', async () => {
     await alice.get('/items')
-    // The background AI job flushes its entry when it finishes (it retries the
-    // embedding call with backoff when no key is configured), so poll briefly.
-    let log
-    for (let i = 0; i < 50; i++) {
-      log = await alice.get('/account/access-log')
-      if (log.body.entries.some(e => e.actor === 'system')) break
-      await wait(100)
-    }
+    const log = await alice.get('/account/sign-ins')
     assert.equal(log.status, 200)
     const purposes = log.body.entries.map(e => e.purpose)
-    assert.ok(purposes.includes('Viewed your library'), purposes.join(' | '))
-    assert.ok(purposes.includes('Searched your library'))
-    assert.ok(log.body.entries.some(e => e.actor === 'system' && e.purpose === 'AI tagging & summary'), JSON.stringify(log.body.entries.map(e => [e.actor, e.purpose])))
-    assert.ok(purposes.includes('Signed in with password'))
+    assert.ok(purposes.includes('Signed in with password'), purposes.join(' | '))
+    assert.ok(log.body.entries.every(e => e.type.startsWith('auth.')), 'reads of saved content are not logged')
     assert.ok(!JSON.stringify(log.body).includes('quantum'))
+    assert.equal(await db.collection('auditlogs').countDocuments({ type: 'data.access' }), 0)
 
-    const bobLog = await bob.get('/account/access-log')
-    assert.ok(!bobLog.body.entries.some(e => e.purpose === 'Viewed your library'), "bob doesn't see alice's log")
-
-    const csv = await alice.get('/account/access-log/download')
-    assert.match(csv.headers.get('content-type'), /text\/csv/)
-    assert.match(csv.text, /^time,last_time,times,actor,type,purpose/)
+    const bobLog = await bob.get('/account/sign-ins')
+    assert.ok(bobLog.body.entries.every(e => e.purpose !== 'Viewed your library'))
+    assert.equal((await alice.get('/account/access-log')).status, 404, 'old access-log endpoint is gone')
   })
 
   test('data export returns decrypted data', async () => {

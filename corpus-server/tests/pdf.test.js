@@ -173,23 +173,6 @@ describe('PDF documents', { skip: skipNoDb }, () => {
     assert.equal((await alice.post(`/items/${r.body.item._id}/retry-ai`)).status, 409)
   })
 
-  test('repeated reads (e.g. a card polling for progress) coalesce into one log entry', async () => {
-    const opened = async () => (await alice.get('/account/access-log?limit=100')).body.entries.filter(e => e.purpose === 'Opened an item')
-    const before = await opened()
-    for (let i = 0; i < 5; i++) await alice.get(`/items/${guideId}`)
-    await new Promise(r => setTimeout(r, 100))
-    const after = await opened()
-    assert.ok(after.length - before.length <= 1, `5 reads added ${after.length - before.length} entries`)
-    assert.ok(after.some(e => e.repeat >= 5), 'one entry carries the repeat count')
-  })
-
-  test('access log shows the server reading the PDF and the user opening it', async () => {
-    const log = (await alice.get('/account/access-log?limit=100')).body.entries
-    assert.ok(log.some(e => e.actor === 'system' && e.purpose === 'Reading your PDF to make it searchable'))
-    assert.ok(log.some(e => e.purpose === 'Opened a PDF'))
-    assert.ok(log.some(e => e.purpose === 'Opened reader view'))
-  })
-
   test('account deletion removes files, chunks and jobs', async () => {
     const keys = (await db.collection('items').find({ userId: aliceId, type: 'pdf' }).toArray()).map(i => i.file.storageKey)
     assert.ok(keys.length >= 3)

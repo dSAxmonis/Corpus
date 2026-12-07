@@ -2,7 +2,7 @@
 
 Corpus stores people's private notes, links and documents. This document explains how that data is protected, the threat model behind the design, the trade-offs we chose deliberately, and the runbooks for operating it.
 
-> **One-line summary:** application-layer envelope encryption with per-user keys, a pluggable KMS-backed master key, crypto-shredding for deletion, and a user-visible access log, without giving up server-side AI features.
+> **One-line summary:** application-layer envelope encryption with per-user keys, a pluggable KMS-backed master key, crypto-shredding for deletion, and a user-visible sign-in history, without giving up server-side AI features.
 
 ---
 
@@ -20,7 +20,6 @@ Corpus stores people's private notes, links and documents. This document explain
 | Credential stuffing / API abuse | Layered rate limits (auth, OTP, email, item creation, global) | ✅ |
 | Cross-site requests from unknown origins | Explicit CORS allowlist (env-driven), no wildcard private-network origins in production | ✅ |
 | Guessable media URLs | Cloudinary `authenticated` assets in per-user folders, served via expiring signed URLs | ✅ |
-| Silent server-side access to user data | Every decrypt is attributed (user request or system job) and logged; users can view/download it | ✅ |
 | **Compromised application server** | Out of scope: the server must read content for AI features (see §6) | ⚠️ accepted |
 
 ---
@@ -73,7 +72,6 @@ sequenceDiagram
     participant P as encryptedFields plugin
     participant K as keyService (DEK cache)
     participant DB as MongoDB
-    participant A as AuditLog
 
     C->>MW: GET /api/items/search?q=…
     MW->>Ctl: context { requestId, actor: user, ip }
@@ -81,14 +79,13 @@ sequenceDiagram
     DB-->>P: ciphertext documents
     P->>K: getUserKeys(userId)
     K-->>P: field key (cached or unwrapped via KEK)
-    P->>P: decrypt + recordAccess(Item, id)
+    P->>P: decrypt
     P-->>Ctl: plaintext documents
     Ctl-->>C: JSON response
-    MW->>A: on finish → one entry: "Searched your library · 12 records"
 ```
 
 - **Transparent to business logic.** `models/plugins/encryptedFields.js` encrypts in `pre('save')` and update hooks and decrypts in post-query and aggregate hooks. Controllers work with plaintext and never call crypto directly, except to compute a blind index for a filter.
-- **Background work is attributed honestly.** `runAsSystem('AI tagging & summary', fn)` gives jobs their own context, so their decrypts show up in the user's log as *Corpus server · AI tagging & summary*.
+- **Background work** runs under `runAsSystem(purpose, fn)`, its own `system` context.
 - **Keyword search runs in-app** over decrypted candidates, because MongoDB `$text`/`$regex` can't index ciphertext. Semantic search still uses Atlas Vector Search.
 
 ## 5. Authentication hardening
@@ -114,7 +111,7 @@ Redis holds only ephemeral, TTL'd state. **Unwrapped encryption keys are never p
 
 | Decision | Why | Cost / mitigation |
 |---|---|---|
-| **Not end-to-end encrypted** | AI tagging, summaries and Deep Recall require reading content server-side | Server compromise exposes data while it runs; every server-side read is logged and visible to the user |
+| **Not end-to-end encrypted** | AI tagging, summaries and Deep Recall require reading content server-side | Server compromise exposes data while it runs |
 | Embeddings stored in plaintext | Atlas Vector Search must read vectors | Embedding inversion can leak topic-level information. Upgrade path: encrypt vectors and run ANN in-app (feasible at per-user scale) |
 | In-app keyword search (scans newest 3,000 items) | Ciphertext can't be indexed by MongoDB | O(n) per query. Fine for personal libraries; beyond that, use encrypted inverted indexes (per-token blind indexes) |
 | Blind indexes are deterministic | Needed for equality filters | Reveals which of *one user's* items share a tag, never the tag itself |
@@ -144,7 +141,6 @@ flowchart LR
 - **AI routing policy** (`services/ai/router.js`): private content only goes to providers in `AI_PRIVATE_PROVIDERS`. `aiOptOut` items never go to any provider, but remain keyword-searchable because indexing is local. Switching it on deletes the item's existing vectors.
 - **Durable jobs**: a MongoDB-backed queue with atomic claim, lease expiry (crash recovery), exponential backoff, and a credit refund after the final failure. Handlers are idempotent.
 - **Business rules** (`config/plans.js`): per-plan file size, pages read, storage quota and summary depth; 1 credit per 25 pages. Duplicates aren't charged. Over the page cap, the PDF is still saved and the user gets an honest "first N of M pages" notice.
-- **Access log**: identical reads within 10 minutes are coalesced (atomic upsert on a unique key) so polling doesn't flood the log.
 
 ## 8. Operations runbook
 
@@ -176,7 +172,7 @@ npm run keys:rotate -- --apply     # re-wraps every DEK; data is not re-encrypte
 ### Retention
 | Data | Retention | Mechanism |
 |---|---|---|
-| Access log | `AUDIT_RETENTION_DAYS` (30) | MongoDB TTL index |
+| Sign-in history | `AUDIT_RETENTION_DAYS` (30) | MongoDB TTL index |
 | Trash | `TRASH_RETENTION_DAYS` (30) | `jobs/purgeTrash.js` every 6 h (also deletes media) |
 | Pending OTPs | 10 minutes | Redis TTL |
 | Deleted accounts | Immediate | Crypto-shred, then hard delete, then async media delete |
@@ -190,7 +186,6 @@ npm run keys:rotate -- --apply     # re-wraps every DEK; data is not re-encrypte
 - crypto-shredding makes a saved ciphertext permanently unreadable
 - refresh-token replay revokes every session; the concurrent-tab grace window still works
 - OTP burn after 5 attempts, CORS allowlist, login rate limiting
-- access log captures user and system reads and contains no content
 - account deletion leaves nothing behind; migration is idempotent
 - PDFs: ciphertext-only blobs, exact-page deep search, owner-only download, duplicate/plan/credit rules, damaged and fake PDFs rejected, AI opt-out honoured
 

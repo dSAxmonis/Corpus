@@ -59,7 +59,7 @@ User content is **encrypted before it reaches the database**, with a key unique 
 - **Envelope encryption.** Each user has their own 256-bit data key, stored only in wrapped form under a master key that never touches MongoDB. The master key comes from an env var or **Google Cloud KMS**, behind a pluggable provider.
 - **Field-level AES-256-GCM**, bound to the owner and field via AAD. Tag filters and duplicate detection use per-user **blind indexes**.
 - **Crypto-shredding.** Deleting an account destroys its key, so its data is unreadable even in old backups.
-- **Access log.** Every decrypt, whether by the user or by a background AI job, is recorded. Users can view it and download it as CSV.
+- **Sign-in history.** Sign-ins, failed attempts, lockouts and session changes are listed in Settings.
 - **Hardened auth.** Refresh tokens are hashed and rotated, with theft (reuse) detection; OTPs are HMAC-hashed with an attempt lockout; per-account login lockout; logout takes effect immediately; Redis-backed rate limits shared across instances; strict CORS.
 - **Private media.** Uploads are served via expiring signed URLs.
 - **User controls.** Export all data as JSON, sign out everywhere, delete account.

@@ -1,10 +1,9 @@
 import api from './axios.js'
 
-export async function fetchAccessLog({ cursor, type } = {}) {
+export async function fetchSignIns({ cursor } = {}) {
   const params = {}
   if (cursor) params.cursor = cursor
-  if (type) params.type = type
-  const { data } = await api.get('/account/access-log', { params })
+  const { data } = await api.get('/account/sign-ins', { params })
   return data
 }
 
@@ -18,11 +17,6 @@ function saveBlob(blob, fallbackName, disposition) {
   a.click()
   a.remove()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
-}
-
-export async function downloadAccessLog() {
-  const res = await api.get('/account/access-log/download', { responseType: 'blob' })
-  saveBlob(res.data, 'corpus-access-log.csv', res.headers['content-disposition'])
 }
 
 export async function exportAllData() {

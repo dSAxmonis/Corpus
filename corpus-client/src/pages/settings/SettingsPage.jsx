@@ -5,14 +5,8 @@ import Sidebar from '../../components/dashboard/Sidebar.jsx'
 import useAuthStore from '../../store/authStore.js'
 import { clearSession } from '../../utils/authStorage.js'
 import {
-  fetchAccessLog, downloadAccessLog, exportAllData, signOutEverywhere, deleteAccount,
+  fetchSignIns, exportAllData, signOutEverywhere, deleteAccount,
 } from '../../api/account.js'
-
-const FILTERS = [
-  { id: '', label: 'Everything' },
-  { id: 'data.access', label: 'Data access' },
-  { id: 'auth', label: 'Sign-ins & security' },
-]
 
 const errorText = err => err?.response?.data?.error || err?.message || 'Something went wrong'
 
@@ -57,39 +51,20 @@ function PillButton({ children, onClick, disabled, tone = 'default', type = 'but
   )
 }
 
-function AccessLog() {
-  const [filter, setFilter] = useState('')
-  const [downloadError, setDownloadError] = useState('')
+function SignInHistory() {
   const query = useInfiniteQuery({
-    queryKey: ['access-log', filter],
-    queryFn: ({ pageParam }) => fetchAccessLog({ cursor: pageParam, type: filter || undefined }),
+    queryKey: ['sign-ins'],
+    queryFn: ({ pageParam }) => fetchSignIns({ cursor: pageParam }),
     initialPageParam: undefined,
     getNextPageParam: last => last.nextCursor || undefined,
   })
   const entries = query.data?.pages.flatMap(p => p.entries) || []
-  const retention = query.data?.pages[0]?.retentionDays ?? 30
 
   return (
     <div>
       <p className="text-[15px] font-circular text-black/70 leading-relaxed max-w-[620px] mb-5">
-        Every time your saved content is decrypted — by you, or by our servers for AI tagging — it's recorded here.
-        Entries contain no content, only what was accessed and why. Kept for {retention} days.
+        Recent sign-ins and security events on your account. Something you don't recognise? Sign out everywhere below.
       </p>
-
-      <div className="flex flex-wrap items-center gap-2 mb-5">
-        {FILTERS.map(f => (
-          <button
-            key={f.id || 'all'}
-            onClick={() => setFilter(f.id)}
-            className={`px-4 py-1.5 rounded-full border-2 border-black text-[12px] font-bold font-circular transition-colors ${filter === f.id ? 'bg-black text-white' : 'bg-white text-black hover:bg-black/5'}`}
-          >
-            {f.label}
-          </button>
-        ))}
-        <div className="flex-1" />
-        <PillButton onClick={() => downloadAccessLog().catch(e => setDownloadError(errorText(e)))}>Download CSV</PillButton>
-      </div>
-      {downloadError && <p className="text-[13px] text-[#f74700] font-circular mb-3">{downloadError}</p>}
 
       <div className="border-2 border-black rounded-[12px] bg-white overflow-hidden">
         {query.isLoading && <p className="p-6 text-[14px] font-circular text-black/50">Loading…</p>}
@@ -98,29 +73,13 @@ function AccessLog() {
           <p className="p-6 text-[14px] font-circular text-black/50">Nothing recorded yet.</p>
         )}
         <ul className="divide-y divide-black/10">
-          {entries.map(e => {
-            const count = e.resources.reduce((s, r) => s + r.count, 0)
-            const isSystem = e.actor === 'system'
-            const isSecurity = e.type.startsWith('auth.')
-            return (
-              <li key={e.id} className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 px-5 py-3">
-                <span className="text-[12px] font-mono text-black/50 w-[130px] shrink-0">{formatWhen(e.at)}</span>
-                <span
-                  className={`self-start sm:self-auto text-[10px] font-bold font-circular uppercase tracking-wider px-2 py-0.5 rounded-full border border-black shrink-0 ${isSystem ? 'bg-[#9439f9] text-white' : isSecurity ? 'bg-[#faa200]' : 'bg-[#fff8f4]'}`}
-                >
-                  {isSystem ? 'Corpus server' : isSecurity ? 'Security' : 'You'}
-                </span>
-                <span className="text-[14px] font-circular text-black flex-1 min-w-0">
-                  {e.purpose}
-                  {count > 0 && <span className="text-black/50"> · {count} {count === 1 ? 'record' : 'records'}</span>}
-                  {e.repeat > 1 && <span className="text-black/50"> · ×{e.repeat}</span>}
-                </span>
-                <span className="text-[12px] font-circular text-black/40 truncate sm:max-w-[200px]">
-                  {isSystem ? 'background job' : describeDevice(e.userAgent)}
-                </span>
-              </li>
-            )
-          })}
+          {entries.map(e => (
+            <li key={e.id} className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 px-5 py-3">
+              <span className="text-[12px] font-mono text-black/50 w-[130px] shrink-0">{formatWhen(e.at)}</span>
+              <span className="text-[14px] font-circular text-black flex-1 min-w-0">{e.purpose}</span>
+              <span className="text-[12px] font-circular text-black/40 truncate sm:max-w-[200px]">{describeDevice(e.userAgent)}</span>
+            </li>
+          ))}
         </ul>
         {query.hasNextPage && (
           <div className="p-4 border-t border-black/10 text-center">
@@ -150,7 +109,7 @@ function DeleteAccount({ onDeleted }) {
     >
       <p className="text-[14px] font-circular text-black/80 leading-relaxed">
         This destroys your encryption key first, which makes every saved item unreadable immediately — including copies
-        in our database backups — and then deletes your items, spaces, images and access log. <b>This cannot be undone.</b>
+        in our database backups — and then deletes your items, spaces, images and sign-in history. <b>This cannot be undone.</b>
       </p>
       <label className="flex flex-col gap-1.5 text-[12px] font-bold font-circular uppercase tracking-wider">
         Password
@@ -229,8 +188,8 @@ export default function SettingsPage() {
             </div>
           </Section>
 
-          <Section kicker="Transparency" title="Access log">
-            <AccessLog />
+          <Section kicker="Security" title="Sign-in history">
+            <SignInHistory />
           </Section>
 
           <Section kicker="Portability" title="Your data">
