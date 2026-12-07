@@ -47,6 +47,17 @@ export default function HeroSection() {
                 <span className="opacity-70">in one single, private place.</span>
               </div>
             </div>
+
+            <div
+              className="mt-7 inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-black/70 bg-[#fdfbf7]/80 text-black font-dm-sans font-bold text-[13px] shadow-[3px_3px_0_rgba(0,0,0,0.12)]"
+              id="hero-trust"
+            >
+              <svg viewBox="0 0 18 22" className="w-3.5 h-4 text-[#258b30]" aria-hidden="true">
+                <path d="M4 9V6.5a5 5 0 0 1 10 0V9" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+                <rect x="1" y="9" width="16" height="12" rx="2.5" fill="currentColor" />
+              </svg>
+              Encrypted with your own key
+            </div>
           </div>
 
           {/* Floating Cards — z-20, above the hero text */}

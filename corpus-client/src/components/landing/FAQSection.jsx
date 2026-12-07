@@ -34,7 +34,7 @@ const FAQS = [
     q: 'Who owns my saved data, and is it private?',
     a: (
       <p>
-        You own your data 100%. All ingested notes, links, and documents are encrypted at rest with AES-256 and never used to train public models. You can export your entire database anytime in JSON, CSV, or Markdown.
+        Yes. Your notes, links, tags, summaries and PDFs are encrypted with AES-256-GCM under a key unique to your account before they're stored, so the database and its backups only hold scrambled text. Our servers decrypt them only to show them to you and to run the AI features you leave on, and any item you mark "Keep away from AI" is never sent to an AI provider. You can export everything as JSON anytime, and deleting your account destroys your key.
       </p>
     ),
   },
