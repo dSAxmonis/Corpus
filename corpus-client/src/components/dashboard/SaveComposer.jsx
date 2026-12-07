@@ -111,11 +111,14 @@ export default function SaveComposer({ isOpen, onClose, onSave, isSaving, initia
               </span>
               <button
                 type="button"
-                className={`text-[11px] font-hanken font-black uppercase tracking-wider px-2.5 py-1 rounded-full border transition-colors ${type === 'image' ? 'text-black/70 border-black/20 hover:bg-black/10' : 'text-white/90 border-white/40 hover:bg-white/15'}`}
+                className={`w-7 h-7 flex items-center justify-center rounded-full transition-colors ${type === 'image' ? 'text-black/70 hover:bg-black/10' : 'text-white/90 hover:bg-white/15'}`}
                 onClick={handleClose}
                 aria-label="Close (Esc)"
+                title="Close (Esc)"
               >
-                esc
+                <svg viewBox="0 0 12 12" className="w-3 h-3" aria-hidden="true">
+                  <path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                </svg>
               </button>
             </div>
 
@@ -156,14 +159,14 @@ export default function SaveComposer({ isOpen, onClose, onSave, isSaving, initia
                         value={url}
                         onChange={e => setUrl(e.target.value)}
                         placeholder="https://"
-                        className="w-full border border-black/[0.08] rounded-[12px] bg-[#fdfbf7]/85 shadow-[inset_0_1px_3px_rgba(60,40,10,0.10)] p-4 text-[18px] font-roc focus:ring-0 focus:outline-none transition-all placeholder:text-gray-300 input-focus-link text-black"
+                        className="w-full tex-paper soft-shadow-sm border-0 rounded-[12px] p-4 text-[18px] font-roc focus:ring-0 focus:outline-none transition-all placeholder:text-black/35 input-focus-link text-black"
                       />
                       <input
                         type="text"
                         value={title}
                         onChange={e => setTitle(e.target.value)}
                         placeholder="Title (optional)"
-                        className="w-full border border-black/[0.08] rounded-[12px] bg-[#fdfbf7]/85 shadow-[inset_0_1px_3px_rgba(60,40,10,0.10)] p-4 text-[14px] font-circular focus:ring-0 focus:outline-none transition-all placeholder:text-gray-300 input-focus-link text-black"
+                        className="w-full tex-paper soft-shadow-sm border-0 rounded-[12px] p-4 text-[14px] font-circular focus:ring-0 focus:outline-none transition-all placeholder:text-black/35 input-focus-link text-black"
                       />
                     </div>
                   )}
@@ -176,13 +179,13 @@ export default function SaveComposer({ isOpen, onClose, onSave, isSaving, initia
                         value={title}
                         onChange={e => setTitle(e.target.value)}
                         placeholder="Title (optional)"
-                        className="w-full border border-black/[0.08] rounded-[12px] bg-[#fdfbf7]/85 shadow-[inset_0_1px_3px_rgba(60,40,10,0.10)] p-4 text-[18px] font-roc focus:ring-0 focus:outline-none transition-all placeholder:text-gray-300 input-focus-note text-black"
+                        className="w-full tex-paper soft-shadow-sm border-0 rounded-[12px] p-4 text-[18px] font-roc focus:ring-0 focus:outline-none transition-all placeholder:text-black/35 input-focus-note text-black"
                       />
                       <textarea
                         value={content}
                         onChange={e => setContent(e.target.value)}
                         placeholder="Start writing..."
-                        className="w-full border border-black/[0.08] rounded-[12px] bg-[#fdfbf7]/85 shadow-[inset_0_1px_3px_rgba(60,40,10,0.10)] p-4 text-[14px] font-circular focus:ring-0 focus:outline-none transition-all placeholder:text-gray-300 input-focus-note min-h-[120px] text-black"
+                        className="w-full tex-paper soft-shadow-sm border-0 rounded-[12px] p-4 text-[14px] font-circular focus:ring-0 focus:outline-none transition-all placeholder:text-black/35 input-focus-note min-h-[120px] text-black"
                       ></textarea>
                     </div>
                   )}
@@ -194,14 +197,14 @@ export default function SaveComposer({ isOpen, onClose, onSave, isSaving, initia
                         value={content}
                         onChange={e => setContent(e.target.value)}
                         placeholder='"The quote goes here"'
-                        className="w-full border border-black/[0.08] rounded-[12px] bg-[#fdfbf7]/85 shadow-[inset_0_1px_3px_rgba(60,40,10,0.10)] p-4 text-[18px] italic font-roc focus:ring-0 focus:outline-none transition-all placeholder:text-gray-300 input-focus-quote min-h-[100px] text-black"
+                        className="w-full tex-paper soft-shadow-sm border-0 rounded-[12px] p-4 text-[18px] italic font-roc focus:ring-0 focus:outline-none transition-all placeholder:text-black/35 input-focus-quote min-h-[100px] text-black"
                       ></textarea>
                       <input
                         type="text"
                         value={title}
                         onChange={e => setTitle(e.target.value)}
                         placeholder="Author (optional)"
-                        className="w-full border border-black/[0.08] rounded-[12px] bg-[#fdfbf7]/85 shadow-[inset_0_1px_3px_rgba(60,40,10,0.10)] p-4 text-[14px] font-circular focus:ring-0 focus:outline-none transition-all placeholder:text-gray-300 input-focus-quote text-black"
+                        className="w-full tex-paper soft-shadow-sm border-0 rounded-[12px] p-4 text-[14px] font-circular focus:ring-0 focus:outline-none transition-all placeholder:text-black/35 input-focus-quote text-black"
                       />
                     </div>
                   )}
@@ -239,7 +242,7 @@ export default function SaveComposer({ isOpen, onClose, onSave, isSaving, initia
                         value={title}
                         onChange={e => setTitle(e.target.value)}
                         placeholder="Title (optional)"
-                        className="w-full border border-black/[0.08] rounded-[12px] bg-[#fdfbf7]/85 shadow-[inset_0_1px_3px_rgba(60,40,10,0.10)] p-4 text-[14px] font-circular focus:ring-0 focus:outline-none transition-all placeholder:text-gray-300 input-focus-image text-black"
+                        className="w-full tex-paper soft-shadow-sm border-0 rounded-[12px] p-4 text-[14px] font-circular focus:ring-0 focus:outline-none transition-all placeholder:text-black/35 input-focus-image text-black"
                       />
                     </div>
                   )}
@@ -247,7 +250,7 @@ export default function SaveComposer({ isOpen, onClose, onSave, isSaving, initia
                   {type === 'pdf' && (
                     <div className="view-content flex flex-col gap-4">
                       {pdfFile ? (
-                        <div className="flex items-center gap-4 border border-black/[0.08] rounded-[14px] bg-[#fdfbf7]/85 p-4">
+                        <div className="flex items-center gap-4 tex-paper soft-shadow-sm rounded-[14px] p-4">
                           <div className="w-11 h-14 shrink-0 rounded-[6px] tex-purple text-white flex items-end justify-center pb-1.5 text-[9px] font-bold font-circular tracking-wider soft-shadow-sm">
                             PDF
                           </div>
@@ -285,13 +288,13 @@ export default function SaveComposer({ isOpen, onClose, onSave, isSaving, initia
                         value={title}
                         onChange={e => setTitle(e.target.value)}
                         placeholder="Title (optional — we'll use the filename)"
-                        className="w-full border border-black/[0.08] rounded-[12px] bg-[#fdfbf7]/85 shadow-[inset_0_1px_3px_rgba(60,40,10,0.10)] p-4 text-[14px] font-circular focus:ring-0 focus:outline-none transition-all placeholder:text-gray-300 text-black focus:border-[#9439f9]"
+                        className="w-full tex-paper soft-shadow-sm border-0 rounded-[12px] p-4 text-[14px] font-circular focus:ring-0 focus:outline-none transition-all placeholder:text-black/35 text-black focus:border-[#9439f9]"
                       />
                     </div>
                   )}
 
                   {/* Decide BEFORE saving: once sent to an AI provider, it can't be un-sent */}
-                  <div className="flex items-center justify-between gap-4 select-none rounded-[14px] bg-[#fdfbf7]/80 shadow-[inset_0_1px_3px_rgba(60,40,10,0.12)] px-4 py-3">
+                  <div className="flex items-center justify-between gap-4 select-none px-1">
                     <span className="flex flex-col">
                       <span className="text-[13px] font-hanken font-black text-black">Keep away from AI</span>
                       <span className="text-[11.5px] font-circular text-black/45">
