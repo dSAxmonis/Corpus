@@ -91,6 +91,8 @@ export default function ZenSearchModal({
   searchQuery,
   setSearchQuery,
   searchResults,
+  searchMode,
+  fallbackReason,
   allRecentItems = [],
   isLoading,
   onSelectItem,
@@ -280,10 +282,25 @@ export default function ZenSearchModal({
               /* WHEN TYPING: Matching Cards scrolling under floating search bar */
               <div className="w-full flex flex-col pb-32">
                 {/* Status Bar */}
-                <div className="flex items-center border-b border-black/10 pb-3 mb-6 font-mono text-[11px] uppercase tracking-wider text-black/50">
+                <div className="flex items-center justify-between gap-3 border-b border-black/10 pb-3 mb-6 font-mono text-[11px] uppercase tracking-wider text-black/50">
                   <span>
                     Found {searchResults?.length || 0} {searchResults?.length === 1 ? 'match' : 'matches'} for &ldquo;{searchQuery}&rdquo;
                   </span>
+                  {/* Which search actually ran: semantic (by meaning) or keyword fallback */}
+                  {!isLoading && searchMode && (
+                    <span
+                      className={`shrink-0 rounded-full border px-2 py-0.5 ${searchMode === 'vector' ? 'border-black/30 text-black/70' : 'border-black/15 text-black/40'}`}
+                      title={
+                        searchMode === 'vector'
+                          ? 'Matched by meaning (semantic search)'
+                          : fallbackReason === 'semantic_search_error'
+                            ? 'Semantic search failed, so keyword search was used. Check the server logs.'
+                            : 'No semantic matches, so keyword search was used'
+                      }
+                    >
+                      {searchMode === 'vector' ? 'Semantic' : 'Keyword'}
+                    </span>
+                  )}
                 </div>
 
                 {/* Cards Grid */}

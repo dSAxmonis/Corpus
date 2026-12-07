@@ -44,6 +44,7 @@ Corpus is a full-stack personal knowledge management app. Save links, notes, and
 | Backend       | Node.js, Express                           |
 | Database      | MongoDB                                    |
 | AI            | Groq (LLaMA) — summarization & tagging     |
+| Semantic search | LangChain.js + Gemini embeddings + MongoDB Atlas Vector Search |
 | Auth          | JWT (access + refresh tokens)              |
 | Deployment    | Vercel (frontend), Render (backend)        |
 
@@ -53,8 +54,9 @@ Corpus is a full-stack personal knowledge management app. Save links, notes, and
 
 ### Prerequisites
 - Node.js (v18+)
-- MongoDB instance (local or Atlas)
+- MongoDB Atlas cluster (the free M0 tier works; semantic search needs Atlas)
 - Groq API key
+- Gemini API key (for embeddings)
 
 ### Setup
 
@@ -75,6 +77,29 @@ npm run dev
 ```
 
 
+
+## 🔎 Semantic Search (LangChain)
+
+The "Deep Recall" search finds saves by **meaning**, not just by matching words. It's built with [LangChain.js](https://js.langchain.com) in `corpus-server/services/semantic/`:
+
+| Step | LangChain piece | File |
+|---|---|---|
+| Item → `Document` (`pageContent` + `metadata`) | `@langchain/core/documents` | `indexer.js` |
+| Split long text into overlapping chunks | `RecursiveCharacterTextSplitter` | `indexer.js` |
+| Text → 768-d vectors (Gemini `gemini-embedding-001`) | `GoogleGenerativeAIEmbeddings` | `embeddings.js` |
+| Store and search vectors in the `item_chunks` collection | `MongoDBAtlasVectorSearch` | `vectorStore.js` |
+| Query → best chunks → best items | `similaritySearchWithScore` | `search.js` |
+
+Items are indexed automatically when they're saved or edited, and removed when they're deleted.
+
+**One-time setup** (in `corpus-server/`, with `MONGO_URI` and `GEMINI_API_KEY` set in `.env`):
+
+```bash
+npm run search:setup     # creates the Atlas Vector Search index (waits until it's ready)
+npm run search:reindex   # embeds all existing items
+```
+
+Tuning knobs (chunk size, overlap, minimum score) live in `services/semantic/config.js`. The server logs the top scores for every semantic query, so you can pick a sensible `SEMANTIC_MIN_SCORE`.
 
 ## 📁 Project Structure
 
