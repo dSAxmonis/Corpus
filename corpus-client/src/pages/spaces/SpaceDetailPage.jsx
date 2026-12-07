@@ -115,7 +115,7 @@ export default function SpaceDetailPage() {
                     <ColorPicker value={space?.color} onChange={c => updateColorMutation.mutate(c)} />
                     <button
                       onClick={handleDeleteSpace}
-                      className="w-full mt-4 font-mono text-[11px] uppercase tracking-wide text-white bg-[#f74700] hover:bg-red-700 py-2 border-2 border-black rounded-[4px] shadow-[2px_2px_0px_black] hover:shadow-none translate-y-[-2px] hover:translate-y-0 active:translate-y-[2px] transition-all"
+                      className="w-full mt-4 font-mono text-[11px] uppercase tracking-wide text-white bg-[#ea5834] hover:bg-red-700 py-2 border-2 border-black rounded-[4px] shadow-[2px_2px_0px_black] hover:shadow-none translate-y-[-2px] hover:translate-y-0 active:translate-y-[2px] transition-all"
                     >
                       Delete Space
                     </button>

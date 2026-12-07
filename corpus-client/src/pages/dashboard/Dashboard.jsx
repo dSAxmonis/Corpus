@@ -238,12 +238,12 @@ export default function Dashboard() {
   }
 
   const FILTERS = [
-    { value: '', label: 'Everything', color: '#9439f9' },
-    { value: 'note', label: 'Notes', color: '#f74700' },
-    { value: 'quote', label: 'Quotes', color: '#259d27' },
-    { value: 'link', label: 'Links', color: '#0d5ddf' },
-    { value: 'image', label: 'Images', color: '#faa200' },
-    { value: 'pdf', label: 'PDFs', color: '#9439f9' },
+    { value: '', label: 'Everything', tex: 'tex-purple' },
+    { value: 'note', label: 'Notes', tex: 'tex-red' },
+    { value: 'quote', label: 'Quotes', tex: 'tex-green' },
+    { value: 'link', label: 'Links', tex: 'tex-blue' },
+    { value: 'image', label: 'Images', tex: 'tex-orange' },
+    { value: 'pdf', label: 'PDFs', tex: 'tex-purple' },
   ]
 
   return (
@@ -339,7 +339,7 @@ export default function Dashboard() {
                               >
                                 <span
                                   onClick={() => handleTagChange(tag)}
-                                  className="text-[15px] font-circular font-semibold text-black hover:text-[#259d27] cursor-pointer truncate block"
+                                  className="text-[15px] font-circular font-semibold text-black hover:text-[#258b30] cursor-pointer truncate block"
                                   title={tag}
                                 >
                                   {tag}
@@ -391,14 +391,14 @@ export default function Dashboard() {
                   className="relative w-[48px] h-[48px] rounded-full cursor-pointer group flex items-center justify-center select-none flex-shrink-0"
                   data-purpose="deep-recall-btn"
                 >
-                  <div className="absolute -inset-1.5 rounded-full bg-gradient-to-r from-[#EE4123] via-[#0d5ddf] to-[#27A504] opacity-35 blur-md group-hover:opacity-75 transition-opacity"></div>
+                  <div className="absolute -inset-1.5 rounded-full bg-gradient-to-r from-[#ea5834] via-[#1d52d8] to-[#258b30] opacity-35 blur-md group-hover:opacity-75 transition-opacity"></div>
                   <div className="relative z-10 w-full h-full rounded-full bg-white border-2 border-black shadow-[3px_3px_0px_black] group-hover:shadow-none group-hover:translate-x-[2px] group-hover:translate-y-[2px] transition-all flex items-center justify-center overflow-hidden">
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" className="transition-transform group-hover:scale-110">
                       <path d="M6 16L12 8L18 14" stroke="#040309" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
                       <path d="M12 8V18" stroke="#040309" strokeWidth="1.6" strokeLinecap="round" />
-                      <circle cx="6" cy="16" r="3" fill="#0d5ddf" stroke="#040309" strokeWidth="1" />
-                      <circle cx="12" cy="8" r="3.4" fill="#EE4123" stroke="#040309" strokeWidth="1" />
-                      <circle cx="18" cy="14" r="3" fill="#27A504" stroke="#040309" strokeWidth="1" />
+                      <circle cx="6" cy="16" r="3" fill="#1d52d8" stroke="#040309" strokeWidth="1" />
+                      <circle cx="12" cy="8" r="3.4" fill="#ea5834" stroke="#040309" strokeWidth="1" />
+                      <circle cx="18" cy="14" r="3" fill="#258b30" stroke="#040309" strokeWidth="1" />
                       <circle cx="12" cy="18" r="2.6" fill="#E09A29" stroke="#040309" strokeWidth="1" />
                     </svg>
                   </div>
@@ -414,10 +414,7 @@ export default function Dashboard() {
                       <button
                         key={f.value}
                         onClick={() => handleTypeChange(f.value)}
-                        className="filter-btn px-[29px] py-[7px] rounded-[4px] text-[14px] font-bold font-circular text-white transition-all duration-150"
-                        style={{
-                          backgroundColor: isActive ? 'black' : f.color,
-                        }}
+                        className={`filter-btn ${isActive ? 'tex-ink' : f.tex} px-[29px] py-[7px] rounded-[4px] text-[14px] font-bold font-circular text-white transition-all duration-150`}
                         data-active={isActive ? 'true' : 'false'}
                       >
                         {f.label}

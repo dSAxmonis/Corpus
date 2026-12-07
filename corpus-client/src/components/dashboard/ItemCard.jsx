@@ -25,9 +25,9 @@ function timeAgo(d) {
 }
 
 const colorMap = {
-  note: { border: '#f74700', bg: '#f7470028', text: '#f74700' },
-  quote: { border: '#259d27', bg: '#259d2728', text: '#259d27' },
-  link: { border: '#0d5ddf', bg: '#0d5ddf28', text: '#0d5ddf' },
+  note: { border: '#ea5834', bg: '#ea583428', text: '#ea5834' },
+  quote: { border: '#258b30', bg: '#258b3028', text: '#258b30' },
+  link: { border: '#1d52d8', bg: '#1d52d828', text: '#1d52d8' },
   image: { border: '#faa200', bg: '#faa20028', text: '#faa200' },
   thought: { border: '#9439f9', bg: '#9439f928', text: '#9439f9' },
   pdf: { border: '#9439f9', bg: '#9439f928', text: '#9439f9' },
@@ -151,7 +151,7 @@ export default function ItemCard({ item: initialItem, onClick, onDelete }) {
     <div
       onPointerMove={handlePointerMove}
       onClick={() => onClick?.(item)}
-      className={`memory-card relative overflow-hidden rounded-[9px] bg-white p-4 border-2 transition-all duration-200 cursor-pointer group select-none flex flex-col justify-between ${
+      className={`memory-card relative overflow-hidden rounded-[14px] bg-white p-4 border-2 shadow-[5px_5px_0_rgba(0,0,0,0.10)] transition-all duration-200 cursor-pointer group select-none flex flex-col justify-between ${
         isPending
           ? 'animate-border-flash'
           : 'border-transparent hover:border-black'

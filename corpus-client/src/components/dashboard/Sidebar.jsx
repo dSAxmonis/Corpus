@@ -60,28 +60,29 @@ export default function Sidebar({ onOpenComposer }) {
 
       {/* Save Button */}
       <div
-        className="rounded-[10px] h-[128px] w-[122px] flex items-center justify-center cursor-pointer border-[3px] border-[#0d5ddf] bg-white transition-all active:scale-95 group z-50"
+        className="tex-blue paper-card rounded-xl h-[128px] w-[122px] flex flex-col items-center justify-center gap-1 cursor-pointer transition-all hover:-translate-y-0.5 active:scale-95 group z-50"
         data-purpose="save-action"
         id="sidebar-save-btn"
         onClick={handleSaveClick}
       >
-        <span className="text-[14px] font-bold text-[#0d5ddf] font-circular transition-colors" id="save-btn-text">
+        <span className="text-[28px] leading-none font-black text-white font-hanken" aria-hidden="true">+</span>
+        <span className="text-[13px] font-black uppercase tracking-tight text-white font-hanken" id="save-btn-text">
           Save
         </span>
       </div>
 
       {/* Nav Card: Spaces */}
       <div
-        className="side-nav-card relative overflow-hidden rounded-[10px] w-[122px] h-[128px] cursor-pointer select-none group z-50"
+        className="side-nav-card relative overflow-hidden rounded-xl w-[122px] h-[128px] cursor-pointer select-none group z-50"
         data-active={activeView === 'spaces' ? 'true' : 'false'}
         data-purpose="nav-item"
         id="nav-spaces-btn"
         onClick={() => handleNav('spaces')}
       >
-        <div className="absolute inset-0 bg-[#faa200]"></div>
+        <div className="absolute inset-0 tex-orange"></div>
         <div className="wave-container absolute inset-0 wave-layer-0 pointer-events-none" style={{ zIndex: 1 }}>
           <svg className="absolute bottom-[-2px] left-0 w-full h-[120%]" preserveAspectRatio="none" viewBox="0 0 100 100">
-            <path d="M 0 15 C 30 10 70 20 100 15 V 100 H 0 Z" fill="#0d5ddf"></path>
+            <path d="M 0 15 C 30 10 70 20 100 15 V 100 H 0 Z" fill="#1d52d8"></path>
           </svg>
         </div>
         <div className="wave-container absolute inset-0 wave-layer-1 pointer-events-none" style={{ zIndex: 2 }}>
@@ -91,7 +92,7 @@ export default function Sidebar({ onOpenComposer }) {
         </div>
         <div className="wave-container absolute inset-0 wave-layer-2 pointer-events-none" style={{ zIndex: 3 }}>
           <svg className="absolute bottom-[-2px] left-0 w-full h-[120%]" preserveAspectRatio="none" viewBox="0 0 100 100">
-            <path d="M 0 14 C 20 10 80 18 100 14 V 100 H 0 Z" fill="#f74700"></path>
+            <path d="M 0 14 C 20 10 80 18 100 14 V 100 H 0 Z" fill="#ea5834"></path>
           </svg>
         </div>
         <div className="wave-container absolute inset-0 wave-layer-3 pointer-events-none" style={{ zIndex: 4 }}>
@@ -106,21 +107,21 @@ export default function Sidebar({ onOpenComposer }) {
               <path d="M1 8L8 1M8 1H2M8 1V7" stroke="white" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.4"></path>
             </svg>
           </div>
-          <span className="text-[14px] font-bold text-center block">Spaces</span>
+          <span className="text-[13px] font-black uppercase tracking-tight text-center block font-hanken">Spaces</span>
         </div>
       </div>
 
       {/* Nav Card: Drifts */}
       <div
-        className="side-nav-card relative overflow-hidden rounded-[10px] w-[122px] h-[128px] cursor-pointer select-none group z-50"
+        className="side-nav-card relative overflow-hidden rounded-xl w-[122px] h-[128px] cursor-pointer select-none group z-50"
         data-active={activeView === 'drift' ? 'true' : 'false'}
         data-purpose="nav-item"
         onClick={() => handleNav('drift')}
       >
-        <div className="absolute inset-0 bg-[#f74700]"></div>
+        <div className="absolute inset-0 tex-red"></div>
         <div className="wave-container absolute inset-0 wave-layer-0 pointer-events-none" style={{ zIndex: 1 }}>
           <svg className="absolute bottom-[-2px] left-0 w-full h-[120%]" preserveAspectRatio="none" viewBox="0 0 100 100">
-            <path d="M 0 15 C 30 10 70 20 100 15 V 100 H 0 Z" fill="#0d5ddf"></path>
+            <path d="M 0 15 C 30 10 70 20 100 15 V 100 H 0 Z" fill="#1d52d8"></path>
           </svg>
         </div>
         <div className="wave-container absolute inset-0 wave-layer-1 pointer-events-none" style={{ zIndex: 2 }}>
@@ -130,12 +131,12 @@ export default function Sidebar({ onOpenComposer }) {
         </div>
         <div className="wave-container absolute inset-0 wave-layer-2 pointer-events-none" style={{ zIndex: 3 }}>
           <svg className="absolute bottom-[-2px] left-0 w-full h-[120%]" preserveAspectRatio="none" viewBox="0 0 100 100">
-            <path d="M 0 14 C 20 10 80 18 100 14 V 100 H 0 Z" fill="#259d27"></path>
+            <path d="M 0 14 C 20 10 80 18 100 14 V 100 H 0 Z" fill="#258b30"></path>
           </svg>
         </div>
         <div className="wave-container absolute inset-0 wave-layer-3 pointer-events-none" style={{ zIndex: 4 }}>
           <svg className="absolute bottom-[-2px] left-0 w-full h-[120%]" preserveAspectRatio="none" viewBox="0 0 100 100">
-            <path d="M 0 10 C 35 5 65 15 100 10 V 100 H 0 Z" fill="#f74700"></path>
+            <path d="M 0 10 C 35 5 65 15 100 10 V 100 H 0 Z" fill="#ea5834"></path>
           </svg>
         </div>
         <div className="nav-content absolute inset-0 flex flex-col justify-between p-3 z-10 font-circular text-white">
@@ -145,22 +146,22 @@ export default function Sidebar({ onOpenComposer }) {
               <path d="M1 8L8 1M8 1H2M8 1V7" stroke="white" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.4"></path>
             </svg>
           </div>
-          <span className="text-[14px] font-bold text-center block">Drifts</span>
+          <span className="text-[13px] font-black uppercase tracking-tight text-center block font-hanken">Drifts</span>
         </div>
       </div>
 
       {/* Nav Card: Tags */}
       <div
-        className="side-nav-card relative overflow-hidden rounded-[10px] w-[122px] h-[128px] cursor-pointer select-none group z-50"
+        className="side-nav-card relative overflow-hidden rounded-xl w-[122px] h-[128px] cursor-pointer select-none group z-50"
         data-active={activeView === 'tags' ? 'true' : 'false'}
         data-purpose="nav-item"
         id="nav-tags-btn"
         onClick={() => handleNav('tags')}
       >
-        <div className="absolute inset-0 bg-[#259d27]"></div>
+        <div className="absolute inset-0 tex-green"></div>
         <div className="wave-container absolute inset-0 wave-layer-0 pointer-events-none" style={{ zIndex: 1 }}>
           <svg className="absolute bottom-[-2px] left-0 w-full h-[120%]" preserveAspectRatio="none" viewBox="0 0 100 100">
-            <path d="M 0 15 C 30 10 70 20 100 15 V 100 H 0 Z" fill="#0d5ddf"></path>
+            <path d="M 0 15 C 30 10 70 20 100 15 V 100 H 0 Z" fill="#1d52d8"></path>
           </svg>
         </div>
         <div className="wave-container absolute inset-0 wave-layer-1 pointer-events-none" style={{ zIndex: 2 }}>
@@ -170,12 +171,12 @@ export default function Sidebar({ onOpenComposer }) {
         </div>
         <div className="wave-container absolute inset-0 wave-layer-2 pointer-events-none" style={{ zIndex: 3 }}>
           <svg className="absolute bottom-[-2px] left-0 w-full h-[120%]" preserveAspectRatio="none" viewBox="0 0 100 100">
-            <path d="M 0 14 C 20 10 80 18 100 14 V 100 H 0 Z" fill="#f74700"></path>
+            <path d="M 0 14 C 20 10 80 18 100 14 V 100 H 0 Z" fill="#ea5834"></path>
           </svg>
         </div>
         <div className="wave-container absolute inset-0 wave-layer-3 pointer-events-none" style={{ zIndex: 4 }}>
           <svg className="absolute bottom-[-2px] left-0 w-full h-[120%]" preserveAspectRatio="none" viewBox="0 0 100 100">
-            <path d="M 0 10 C 35 5 65 15 100 10 V 100 H 0 Z" fill="#259d27"></path>
+            <path d="M 0 10 C 35 5 65 15 100 10 V 100 H 0 Z" fill="#258b30"></path>
           </svg>
         </div>
         <div className="nav-content absolute inset-0 flex flex-col justify-between p-3 z-10 font-circular text-white">
@@ -185,17 +186,17 @@ export default function Sidebar({ onOpenComposer }) {
               <path d="M1 8L8 1M8 1H2M8 1V7" stroke="white" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.4"></path>
             </svg>
           </div>
-          <span className="text-[14px] font-bold text-center block">Tags</span>
+          <span className="text-[13px] font-black uppercase tracking-tight text-center block font-hanken">Tags</span>
         </div>
       </div>
 
       {/* Small Cards */}
       <div
-        className="side-nav-card relative overflow-hidden rounded-[10px] w-[122px] h-[55px] cursor-pointer select-none group z-50"
+        className="side-nav-card relative overflow-hidden rounded-xl w-[122px] h-[55px] cursor-pointer select-none group z-50"
         data-purpose="nav-item"
         onClick={() => navigate('/pricing')}
       >
-        <div className="absolute inset-0 bg-[#9439f9] transition-colors duration-300 group-hover:bg-[#822cd9]"></div>
+        <div className="absolute inset-0 tex-purple transition-[filter] duration-300 group-hover:brightness-90"></div>
         <div className="absolute inset-0 flex flex-col items-center justify-center z-10 text-white font-circular leading-none gap-0.5">
           <span className="text-[12px] font-bold opacity-80 uppercase tracking-wider">Saves</span>
           <span className="text-[15px] font-bold">{creditsLeft}</span>
@@ -203,7 +204,7 @@ export default function Sidebar({ onOpenComposer }) {
       </div>
 
       <div
-        className={`side-nav-card relative overflow-hidden rounded-[10px] w-full h-[38px] cursor-pointer select-none group transition-all duration-200 z-50 shrink-0 border-2 border-black ${location.pathname === '/settings' ? 'bg-black text-white' : 'bg-white text-black hover:bg-black hover:text-white'}`}
+        className={`side-nav-card relative overflow-hidden rounded-xl w-full h-[38px] cursor-pointer select-none group transition-all duration-200 z-50 shrink-0 border-2 border-black ${location.pathname === '/settings' ? 'bg-black text-white' : 'bg-white text-black hover:bg-black hover:text-white'}`}
         data-purpose="nav-item"
         onClick={() => navigate('/settings')}
       >

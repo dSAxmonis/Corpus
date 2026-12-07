@@ -3,9 +3,9 @@ import { motion, AnimatePresence } from 'framer-motion'
 import SpacePicker from '../spaces/SpacePicker.jsx'
 
 const TYPES = [
-  { value: 'link', label: 'LINK', color: '#0d5ddf' },
-  { value: 'note', label: 'NOTE', color: '#f74700' },
-  { value: 'quote', label: 'QUOTE', color: '#259d27' },
+  { value: 'link', label: 'LINK', color: '#1d52d8' },
+  { value: 'note', label: 'NOTE', color: '#ea5834' },
+  { value: 'quote', label: 'QUOTE', color: '#258b30' },
   { value: 'image', label: 'IMAGE', color: '#faa200' },
   { value: 'pdf', label: 'PDF', color: '#9439f9' },
 ]
@@ -72,7 +72,7 @@ export default function SaveComposer({ isOpen, onClose, onSave, isSaving, initia
     handleClose()
   }
 
-  const activeColor = TYPES.find(t => t.value === type)?.color || '#0d5ddf'
+  const activeColor = TYPES.find(t => t.value === type)?.color || '#1d52d8'
 
   return (
     <AnimatePresence>

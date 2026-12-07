@@ -9,19 +9,19 @@ import ItemCard from './ItemCard.jsx'
  */
 function SquareDotsCanvas() {
   const dots = [
-    { id: 'd1', x: 160, y: 150, size: 8, color: '#0d5ddf' }, // blue
+    { id: 'd1', x: 160, y: 150, size: 8, color: '#1d52d8' }, // blue
     { id: 'd2', x: 380, y: 90,  size: 8, color: '#9439f9' }, // purple
-    { id: 'd3', x: 490, y: 200, size: 8, color: '#259d27' }, // green
-    { id: 'd4', x: 580, y: 280, size: 8, color: '#f74700' }, // orange
-    { id: 'd5', x: 110, y: 440, size: 8, color: '#0d5ddf' }, // blue
-    { id: 'd6', x: 330, y: 550, size: 8, color: '#259d27' }, // green
-    { id: 'd7', x: 440, y: 640, size: 8, color: '#f74700' }, // orange
+    { id: 'd3', x: 490, y: 200, size: 8, color: '#258b30' }, // green
+    { id: 'd4', x: 580, y: 280, size: 8, color: '#ea5834' }, // orange
+    { id: 'd5', x: 110, y: 440, size: 8, color: '#1d52d8' }, // blue
+    { id: 'd6', x: 330, y: 550, size: 8, color: '#258b30' }, // green
+    { id: 'd7', x: 440, y: 640, size: 8, color: '#ea5834' }, // orange
     { id: 'd8', x: 720, y: 680, size: 8, color: '#faa200' }, // yellow
     { id: 'd9', x: 1250, y: 110, size: 8, color: '#9439f9' }, // purple
-    { id: 'd10', x: 1040, y: 260, size: 8, color: '#259d27' }, // green
+    { id: 'd10', x: 1040, y: 260, size: 8, color: '#258b30' }, // green
     { id: 'd11', x: 1160, y: 310, size: 8, color: '#faa200' }, // yellow
     { id: 'd12', x: 920, y: 380,  size: 8, color: '#9439f9' }, // purple
-    { id: 'd13', x: 800, y: 590,  size: 8, color: '#0d5ddf' }, // blue
+    { id: 'd13', x: 800, y: 590,  size: 8, color: '#1d52d8' }, // blue
     { id: 'd14', x: 1280, y: 700, size: 8, color: '#9439f9' }, // purple
   ]
 
