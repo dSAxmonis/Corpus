@@ -109,6 +109,25 @@ describe('semantic search over encrypted chunks', { skip: skipNoDb }, () => {
     assert.equal(none.length, 0)
   })
 
+  test('switching AI off while embedding is in progress stores nothing', async () => {
+    const item = await Item.create({ userId: alice, type: 'note', title: 'Race headphones', content: 'headphones audio' })
+    const { setEmbeddingsForTests } = await import('../services/semantic/embeddings.js')
+    // The user flips "AI processing" off while Gemini is still working
+    setEmbeddingsForTests({
+      ...fakeEmbeddings,
+      embedDocuments: async texts => {
+        await Item.updateOne({ _id: item._id }, { aiOptOut: true })
+        return texts.map(embed)
+      },
+    })
+    try {
+      assert.equal(await indexItem(item), 0)
+      assert.equal(await ItemChunk.countDocuments({ itemId: item._id }), 0)
+    } finally {
+      setEmbeddingsForTests(fakeEmbeddings)
+    }
+  })
+
   test('re-indexing replaces old chunks instead of piling up', async () => {
     const before = await ItemChunk.countDocuments({ itemId: items.headphones._id })
     await indexItem(items.headphones)

@@ -10,7 +10,7 @@ import { chunkIndexHashes } from '../services/search/documentSearch.js'
 import { getUserCipher } from '../services/crypto.js'
 import { aiAllowed } from '../services/ai/router.js'
 import { summarizeDocument } from '../services/ai/documentSummary.js'
-import { embedTexts, indexItem } from '../services/semantic/indexer.js'
+import { embedTexts, indexItem, aiStillAllowed } from '../services/semantic/indexer.js'
 import { embeddingsConfigured } from '../services/semantic/embeddings.js'
 import { planFor } from '../config/plans.js'
 
@@ -74,7 +74,8 @@ async function run({ itemId }, job) {
       try {
         // Embed the decrypted page text; only the vectors are written here
         const vectors = await embedTexts(chunks.map(c => c.text))
-        await ItemChunk.bulkWrite(vectors.map((v, i) => v && {
+        // Skip the write if "AI processing" was switched off meanwhile
+        if (await aiStillAllowed(itemId)) await ItemChunk.bulkWrite(vectors.map((v, i) => v && {
           updateOne: { filter: { itemId, ordinal: chunks[i].ordinal }, update: { $set: { embedding: v } } },
         }).filter(Boolean))
       } catch (err) {

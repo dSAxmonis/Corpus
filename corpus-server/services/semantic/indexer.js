@@ -1,6 +1,7 @@
 import mongoose from 'mongoose'
 import { Document } from '@langchain/core/documents'
 import { RecursiveCharacterTextSplitter } from '@langchain/textsplitters'
+import Item from '../../models/Item.js'
 import ItemChunk from '../../models/ItemChunk.js'
 import { aiAllowed } from '../ai/router.js'
 import { getEmbeddings, embeddingsConfigured } from './embeddings.js'
@@ -76,6 +77,19 @@ export async function itemToDocuments(item) {
   }))
 }
 
+/**
+ * Has the user switched AI off for this item (or deleted it for good) since
+ * we started? Read straight from the DB — the item object we were handed may be
+ * minutes old, because embedding runs in the background.
+ */
+export async function aiStillAllowed(itemId) {
+  const fresh = await Item.collection.findOne(
+    { _id: new mongoose.Types.ObjectId(String(itemId)) },
+    { projection: { aiOptOut: 1 } }
+  )
+  return Boolean(fresh) && !fresh.aiOptOut
+}
+
 /** Delete an item's semantic chunks (its PDF page chunks are left alone). */
 export async function removeItemFromIndex(itemId) {
   await ItemChunk.deleteMany({ itemId, kind: 'item' })
@@ -101,6 +115,9 @@ export async function indexItem(item) {
   if (docs.length === 0) return 0
 
   const vectors = await getEmbeddings().embedDocuments(docs.map(d => d.pageContent))
+
+  // The user may have switched "AI processing" off while Gemini was working
+  if (!(await aiStillAllowed(item._id))) return 0
   await ItemChunk.create(docs.map((doc, i) => ({
     userId: doc.metadata.userId,
     itemId: doc.metadata.itemId,
@@ -109,6 +126,11 @@ export async function indexItem(item) {
     text: doc.pageContent, // plain here, encrypted by the model plugin on save
     embedding: vectors[i],
   })))
+  // ...or in the moment between that check and the write: then undo it
+  if (!(await aiStillAllowed(item._id))) {
+    await removeItemFromIndex(item._id)
+    return 0
+  }
   return docs.length
 }
 
