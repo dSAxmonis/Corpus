@@ -6,14 +6,15 @@
   "scripts": {
     "dev": "nodemon index.js",
     "start": "node index.js",
-    "search:setup": "node scripts/setupVectorIndex.js",
-    "search:reindex": "node scripts/reindexItems.js"
+    "test": "node --test --test-concurrency=1 tests/",
+    "encrypt:migrate": "node scripts/encryptExistingData.js",
+    "keys:rotate": "node scripts/rotateKeys.js",
+    "backfill:embeddings": "node scripts/backfillEmbeddings.js",
+    "search:indexes": "node scripts/createSearchIndexes.js",
+    "search:reindex": "node scripts/reindexChunks.js"
   },
   "dependencies": {
-    "@langchain/core": "^1.5.2",
-    "@langchain/google-genai": "^2.3.8",
-    "@langchain/mongodb": "^1.3.1",
-    "@langchain/textsplitters": "^1.0.2",
+    "@google/generative-ai": "^0.24.1",
     "bcryptjs": "^2.4.3",
     "cloudinary": "^2.4.0",
     "cookie-parser": "^1.4.6",
@@ -33,6 +34,7 @@
     "passport-google-oauth20": "^2.0.0",
     "puppeteer": "^24.4.0",
     "resend": "^6.26.0",
+    "unpdf": "^0.12.1",
     "zod": "^3.23.8"
   },
   "devDependencies": {
