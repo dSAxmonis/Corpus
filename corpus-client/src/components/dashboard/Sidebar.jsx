@@ -73,7 +73,7 @@ export default function Sidebar({ onOpenComposer }) {
 
       {/* Nav Card: Spaces */}
       <div
-        className="side-nav-card relative overflow-hidden rounded-xl w-[122px] h-[128px] cursor-pointer select-none group z-50"
+        className="side-nav-card relative overflow-hidden rounded-xl w-[122px] h-[128px] cursor-pointer select-none group z-50 soft-shadow-sm"
         data-active={activeView === 'spaces' ? 'true' : 'false'}
         data-purpose="nav-item"
         id="nav-spaces-btn"
@@ -113,7 +113,7 @@ export default function Sidebar({ onOpenComposer }) {
 
       {/* Nav Card: Drifts */}
       <div
-        className="side-nav-card relative overflow-hidden rounded-xl w-[122px] h-[128px] cursor-pointer select-none group z-50"
+        className="side-nav-card relative overflow-hidden rounded-xl w-[122px] h-[128px] cursor-pointer select-none group z-50 soft-shadow-sm"
         data-active={activeView === 'drift' ? 'true' : 'false'}
         data-purpose="nav-item"
         onClick={() => handleNav('drift')}
@@ -152,7 +152,7 @@ export default function Sidebar({ onOpenComposer }) {
 
       {/* Nav Card: Tags */}
       <div
-        className="side-nav-card relative overflow-hidden rounded-xl w-[122px] h-[128px] cursor-pointer select-none group z-50"
+        className="side-nav-card relative overflow-hidden rounded-xl w-[122px] h-[128px] cursor-pointer select-none group z-50 soft-shadow-sm"
         data-active={activeView === 'tags' ? 'true' : 'false'}
         data-purpose="nav-item"
         id="nav-tags-btn"
@@ -192,7 +192,7 @@ export default function Sidebar({ onOpenComposer }) {
 
       {/* Small Cards */}
       <div
-        className="side-nav-card relative overflow-hidden rounded-xl w-[122px] h-[55px] cursor-pointer select-none group z-50"
+        className="side-nav-card relative overflow-hidden rounded-xl w-[122px] h-[55px] cursor-pointer select-none group z-50 soft-shadow-sm"
         data-purpose="nav-item"
         onClick={() => navigate('/pricing')}
       >
@@ -204,7 +204,7 @@ export default function Sidebar({ onOpenComposer }) {
       </div>
 
       <div
-        className={`side-nav-card relative overflow-hidden rounded-xl w-full h-[38px] cursor-pointer select-none group transition-all duration-200 z-50 shrink-0 border-2 border-black ${location.pathname === '/settings' ? 'bg-black text-white' : 'bg-white text-black hover:bg-black hover:text-white'}`}
+        className={`side-nav-card relative overflow-hidden rounded-xl w-full h-[38px] cursor-pointer select-none group transition-all duration-200 z-50 shrink-0 soft-shadow-sm ${location.pathname === '/settings' ? 'tex-ink text-white' : 'tex-paper text-black hover:-translate-y-0.5'}`}
         data-purpose="nav-item"
         onClick={() => navigate('/settings')}
       >

@@ -151,7 +151,7 @@ export default function ItemCard({ item: initialItem, onClick, onDelete }) {
     <div
       onPointerMove={handlePointerMove}
       onClick={() => onClick?.(item)}
-      className={`memory-card relative overflow-hidden rounded-[14px] bg-white p-4 border-2 shadow-[5px_5px_0_rgba(0,0,0,0.10)] transition-all duration-200 cursor-pointer group select-none flex flex-col justify-between ${
+      className={`memory-card relative overflow-hidden rounded-[14px] bg-white p-4 border-2 soft-shadow-sm transition-all duration-200 cursor-pointer group select-none flex flex-col justify-between ${
         isPending
           ? 'animate-border-flash'
           : 'border-transparent hover:border-black'

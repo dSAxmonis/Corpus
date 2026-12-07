@@ -22,7 +22,7 @@ export default function SpacePicker({ value, onChange }) {
       <button
         type="button"
         onClick={() => setOpen(o => !o)}
-        className="flex items-center gap-2 px-4 py-2 rounded-full border-2 border-black text-[12px] font-bold font-circular text-black hover:bg-gray-50 transition-all active:translate-x-[1px] active:translate-y-[1px] shadow-[2px_2px_0px_black] hover:shadow-none bg-white select-none"
+        className="flex items-center gap-2 px-4 py-2 rounded-full text-[12px] font-black font-hanken text-black transition-all hover:-translate-y-0.5 active:translate-y-0 soft-shadow-sm tex-paper select-none"
       >
         {selected ? (
           <>
@@ -38,8 +38,8 @@ export default function SpacePicker({ value, onChange }) {
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-48 bg-white border-2 border-black rounded-[8px] shadow-[4px_4px_0px_black] z-[110] overflow-hidden py-1">
-          <div className="px-4 py-2 text-[11px] font-roc uppercase tracking-wider text-gray-400 border-b border-gray-100 select-none">
+        <div className="absolute right-0 mt-2 w-48 tex-paper rounded-[14px] soft-shadow-lg z-[110] overflow-hidden py-1">
+          <div className="px-4 py-2 text-[11px] font-roc uppercase tracking-wider text-gray-400 border-b border-black/10 select-none">
             Select Space
           </div>
           <button
