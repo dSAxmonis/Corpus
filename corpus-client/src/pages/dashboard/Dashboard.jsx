@@ -238,12 +238,12 @@ export default function Dashboard() {
   }
 
   const FILTERS = [
-    { value: '', label: 'Everything', color: '#9439f9' },
-    { value: 'note', label: 'Notes', color: '#f74700' },
-    { value: 'quote', label: 'Quotes', color: '#259d27' },
-    { value: 'link', label: 'Links', color: '#0d5ddf' },
-    { value: 'image', label: 'Images', color: '#faa200' },
-    { value: 'pdf', label: 'PDFs', color: '#9439f9' },
+    { value: '', label: 'Everything', tex: 'tex-purple' },
+    { value: 'note', label: 'Notes', tex: 'tex-red' },
+    { value: 'quote', label: 'Quotes', tex: 'tex-green' },
+    { value: 'link', label: 'Links', tex: 'tex-blue' },
+    { value: 'image', label: 'Images', tex: 'tex-orange' },
+    { value: 'pdf', label: 'PDFs', tex: 'tex-purple' },
   ]
 
   return (
@@ -259,7 +259,7 @@ export default function Dashboard() {
       {/* Drop-anywhere overlay */}
       {dragActive && (
         <div className="fixed inset-0 z-[90] pointer-events-none flex items-center justify-center bg-[#9439f9]/10 backdrop-blur-[2px]">
-          <div className="border-[3px] border-dashed border-[#9439f9] rounded-[16px] bg-white px-10 py-8 shadow-[6px_6px_0px_black] text-center">
+          <div className="border-[3px] border-dashed border-[#9439f9] rounded-[20px] tex-paper px-10 py-8 soft-shadow-lg text-center">
             <p className="text-[28px] font-bold font-roc text-black">Drop to save</p>
             <p className="text-[13px] font-circular text-gray-500 mt-1">PDFs become fully searchable · images too</p>
           </div>
@@ -293,7 +293,7 @@ export default function Dashboard() {
                     value={tagSearchQuery}
                     onChange={(e) => setTagSearchQuery(e.target.value)}
                     placeholder="Search tags..."
-                    className="w-full px-4 py-2 border-2 border-black rounded-[4px] text-[14px] font-circular focus:outline-none focus:ring-0 shadow-[3px_3px_0px_black] focus:shadow-none transition-all placeholder:text-gray-400 bg-white"
+                    className="w-full px-4 py-2 rounded-[10px] text-[14px] font-circular focus:outline-none focus:ring-2 focus:ring-[#258b30]/30 soft-shadow-sm transition-all placeholder:text-gray-400 bg-[#fdfbf7]"
                   />
                   {tagSearchQuery && (
                     <button
@@ -339,7 +339,7 @@ export default function Dashboard() {
                               >
                                 <span
                                   onClick={() => handleTagChange(tag)}
-                                  className="text-[15px] font-circular font-semibold text-black hover:text-[#259d27] cursor-pointer truncate block"
+                                  className="text-[15px] font-circular font-semibold text-black hover:text-[#258b30] cursor-pointer truncate block"
                                   title={tag}
                                 >
                                   {tag}
@@ -391,14 +391,14 @@ export default function Dashboard() {
                   className="relative w-[48px] h-[48px] rounded-full cursor-pointer group flex items-center justify-center select-none flex-shrink-0"
                   data-purpose="deep-recall-btn"
                 >
-                  <div className="absolute -inset-1.5 rounded-full bg-gradient-to-r from-[#EE4123] via-[#0d5ddf] to-[#27A504] opacity-35 blur-md group-hover:opacity-75 transition-opacity"></div>
-                  <div className="relative z-10 w-full h-full rounded-full bg-white border-2 border-black shadow-[3px_3px_0px_black] group-hover:shadow-none group-hover:translate-x-[2px] group-hover:translate-y-[2px] transition-all flex items-center justify-center overflow-hidden">
+                  <div className="absolute -inset-1.5 rounded-full bg-gradient-to-r from-[#ea5834] via-[#1d52d8] to-[#258b30] opacity-35 blur-md group-hover:opacity-75 transition-opacity"></div>
+                  <div className="relative z-10 w-full h-full rounded-full bg-[#fdfbf7] soft-shadow group-hover:-translate-y-0.5 transition-all flex items-center justify-center overflow-hidden">
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" className="transition-transform group-hover:scale-110">
                       <path d="M6 16L12 8L18 14" stroke="#040309" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
                       <path d="M12 8V18" stroke="#040309" strokeWidth="1.6" strokeLinecap="round" />
-                      <circle cx="6" cy="16" r="3" fill="#0d5ddf" stroke="#040309" strokeWidth="1" />
-                      <circle cx="12" cy="8" r="3.4" fill="#EE4123" stroke="#040309" strokeWidth="1" />
-                      <circle cx="18" cy="14" r="3" fill="#27A504" stroke="#040309" strokeWidth="1" />
+                      <circle cx="6" cy="16" r="3" fill="#1d52d8" stroke="#040309" strokeWidth="1" />
+                      <circle cx="12" cy="8" r="3.4" fill="#ea5834" stroke="#040309" strokeWidth="1" />
+                      <circle cx="18" cy="14" r="3" fill="#258b30" stroke="#040309" strokeWidth="1" />
                       <circle cx="12" cy="18" r="2.6" fill="#E09A29" stroke="#040309" strokeWidth="1" />
                     </svg>
                   </div>
@@ -414,10 +414,7 @@ export default function Dashboard() {
                       <button
                         key={f.value}
                         onClick={() => handleTypeChange(f.value)}
-                        className="filter-btn px-[29px] py-[7px] rounded-[4px] text-[14px] font-bold font-circular text-white transition-all duration-150"
-                        style={{
-                          backgroundColor: isActive ? 'black' : f.color,
-                        }}
+                        className={`filter-btn ${f.tex} px-[29px] py-[7px] rounded-[4px] text-[14px] font-bold font-circular text-white transition-all duration-150`}
                         data-active={isActive ? 'true' : 'false'}
                       >
                         {f.label}
@@ -444,7 +441,7 @@ export default function Dashboard() {
                   <div className="relative">
                     <button
                       onClick={() => setIsSortOpen(!isSortOpen)}
-                      className="bg-white border-2 border-black rounded-[4px] px-3 py-1.5 text-[13px] font-bold font-circular shadow-[3px_3px_0px_black] active:translate-x-[1px] active:translate-y-[1px] active:shadow-[2px_2px_0px_black] transition-all cursor-pointer flex items-center gap-1.5 text-black min-w-[95px] justify-between"
+                      className="tex-paper soft-shadow-sm rounded-[10px] px-3 py-1.5 text-[13px] font-bold font-circular hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer flex items-center gap-1.5 text-black min-w-[95px] justify-between"
                     >
                       <span className="capitalize">{sortOption}</span>
                       <svg
@@ -464,7 +461,7 @@ export default function Dashboard() {
                           className="fixed inset-0 z-40 bg-transparent"
                           onClick={() => setIsSortOpen(false)}
                         />
-                        <div className="absolute right-0 mt-1.5 w-[110px] bg-white border-2 border-black rounded-[4px] shadow-[4px_4px_0px_black] z-50 overflow-hidden font-circular text-[13px]">
+                        <div className="absolute right-0 mt-1.5 w-[110px] tex-paper soft-shadow rounded-[12px] z-50 overflow-hidden font-circular text-[13px]">
                           <button
                             onClick={() => {
                               setSortOption('newest')
@@ -481,7 +478,7 @@ export default function Dashboard() {
                               setSortOption('oldest')
                               setIsSortOpen(false)
                             }}
-                            className={`w-full text-left px-3 py-2 border-t-2 border-black font-bold hover:bg-gray-100 transition-colors ${
+                            className={`w-full text-left px-3 py-2 border-t border-black/10 font-bold hover:bg-gray-100 transition-colors ${
                               sortOption === 'oldest' ? 'bg-black text-white hover:bg-black/90' : 'text-black'
                             }`}
                           >
@@ -555,12 +552,12 @@ export default function Dashboard() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
             transition={{ duration: 0.2 }}
-            className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[150] bg-white border-2 border-black px-4 py-2.5 rounded-[4px] shadow-[4px_4px_0px_black] flex items-center gap-3 font-circular max-w-[calc(100vw-32px)]"
+            className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[150] tex-paper soft-shadow-lg px-4 py-2.5 rounded-[12px] flex items-center gap-3 font-circular max-w-[calc(100vw-32px)]"
           >
             {uploadProgress ? (
               <>
                 <span className="text-[13px] font-bold text-black truncate max-w-[260px]">Uploading {uploadProgress.name}</span>
-                <span className="w-28 h-2 rounded-full bg-gray-100 border border-black overflow-hidden shrink-0">
+                <span className="w-28 h-2 rounded-full bg-black/10 overflow-hidden shrink-0">
                   <span className="block h-full bg-[#9439f9] transition-all" style={{ width: `${uploadProgress.pct}%` }} />
                 </span>
                 <span className="text-[12px] font-mono text-gray-500 w-9 text-right">{uploadProgress.pct}%</span>
@@ -583,7 +580,7 @@ export default function Dashboard() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
             transition={{ duration: 0.2 }}
-            className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[150] bg-white border-2 border-black px-4 py-2.5 rounded-[4px] shadow-[4px_4px_0px_black] flex items-center gap-3 font-circular"
+            className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[150] tex-paper soft-shadow-lg px-4 py-2.5 rounded-[12px] flex items-center gap-3 font-circular"
           >
             <span className="text-[13px] font-bold text-black">
               Already saved in your archive!
@@ -594,7 +591,7 @@ export default function Dashboard() {
                   setSelectedItem(duplicateAlert)
                   setDuplicateAlert(null)
                 }}
-                className="px-2.5 py-1 text-[12px] font-bold bg-[#fff8f4] border border-black rounded-[4px] shadow-[1px_1px_0px_black] hover:bg-black hover:text-white transition-all ml-1 cursor-pointer"
+                className="px-2.5 py-1 text-[12px] font-bold tex-cardboard rounded-[8px] soft-shadow-sm hover:-translate-y-0.5 transition-all ml-1 cursor-pointer"
               >
                 View Item
               </button>

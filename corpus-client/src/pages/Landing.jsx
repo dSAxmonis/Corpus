@@ -6,6 +6,7 @@ import HeroSection from '../components/landing/HeroSection';
 import BentoGallery from '../components/landing/BentoGallery';
 import ProcessSection from '../components/landing/ProcessSection';
 import StackingCards from '../components/landing/StackingCards';
+import PrivacySection from '../components/landing/PrivacySection';
 import PricingSection from '../components/landing/PricingSection';
 import FAQSection from '../components/landing/FAQSection';
 import LandingFooter from '../components/landing/LandingFooter';
@@ -57,6 +58,7 @@ export default function Landing() {
         <BentoGallery />
         <ProcessSection />
         <StackingCards />
+        <PrivacySection />
         <PricingSection />
         <FAQSection />
         <LandingFooter />

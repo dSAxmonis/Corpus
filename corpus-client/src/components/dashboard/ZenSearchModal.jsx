@@ -1,6 +1,10 @@
 import { useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import ItemCard from './ItemCard.jsx'
+import { useWindowSize } from '../../hooks/useWindowSize.js'
+
+// Same columns as the dashboard masonry
+const columnsFor = width => (width >= 1280 ? 5 : width >= 1024 ? 4 : width >= 768 ? 3 : width >= 640 ? 2 : 1)
 
 /**
  * Ambient Square Dots Canvas
@@ -9,19 +13,19 @@ import ItemCard from './ItemCard.jsx'
  */
 function SquareDotsCanvas() {
   const dots = [
-    { id: 'd1', x: 160, y: 150, size: 8, color: '#0d5ddf' }, // blue
+    { id: 'd1', x: 160, y: 150, size: 8, color: '#1d52d8' }, // blue
     { id: 'd2', x: 380, y: 90,  size: 8, color: '#9439f9' }, // purple
-    { id: 'd3', x: 490, y: 200, size: 8, color: '#259d27' }, // green
-    { id: 'd4', x: 580, y: 280, size: 8, color: '#f74700' }, // orange
-    { id: 'd5', x: 110, y: 440, size: 8, color: '#0d5ddf' }, // blue
-    { id: 'd6', x: 330, y: 550, size: 8, color: '#259d27' }, // green
-    { id: 'd7', x: 440, y: 640, size: 8, color: '#f74700' }, // orange
+    { id: 'd3', x: 490, y: 200, size: 8, color: '#258b30' }, // green
+    { id: 'd4', x: 580, y: 280, size: 8, color: '#ea5834' }, // orange
+    { id: 'd5', x: 110, y: 440, size: 8, color: '#1d52d8' }, // blue
+    { id: 'd6', x: 330, y: 550, size: 8, color: '#258b30' }, // green
+    { id: 'd7', x: 440, y: 640, size: 8, color: '#ea5834' }, // orange
     { id: 'd8', x: 720, y: 680, size: 8, color: '#faa200' }, // yellow
     { id: 'd9', x: 1250, y: 110, size: 8, color: '#9439f9' }, // purple
-    { id: 'd10', x: 1040, y: 260, size: 8, color: '#259d27' }, // green
+    { id: 'd10', x: 1040, y: 260, size: 8, color: '#258b30' }, // green
     { id: 'd11', x: 1160, y: 310, size: 8, color: '#faa200' }, // yellow
     { id: 'd12', x: 920, y: 380,  size: 8, color: '#9439f9' }, // purple
-    { id: 'd13', x: 800, y: 590,  size: 8, color: '#0d5ddf' }, // blue
+    { id: 'd13', x: 800, y: 590,  size: 8, color: '#1d52d8' }, // blue
     { id: 'd14', x: 1280, y: 700, size: 8, color: '#9439f9' }, // purple
   ]
 
@@ -99,6 +103,7 @@ export default function ZenSearchModal({
   onDeleteItem,
 }) {
   const inputRef = useRef(null)
+  const columnCount = columnsFor(useWindowSize().width)
 
   // Lock background scroll when Zen mode is active
   useEffect(() => {
@@ -309,13 +314,19 @@ export default function ZenSearchModal({
                     <p className="font-mono text-xs uppercase tracking-widest">Searching your mind...</p>
                   </div>
                 ) : searchResults && searchResults.length > 0 ? (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5">
-                    {searchResults.map((item) => (
-                      <div
-                        key={item._id}
-                        className="cursor-pointer transition-transform hover:scale-[1.02] active:scale-[0.99]"
-                      >
-                        <ItemCard item={item} onClick={onSelectItem} onDelete={onDeleteItem} />
+                  /* Masonry: each column stacks its cards tightly, so short cards leave no gaps.
+                     Results are dealt left → right, so the best matches stay in the top row. */
+                  <div className="flex gap-5 items-start">
+                    {Array.from({ length: columnCount }, (_, col) => (
+                      <div key={col} className="flex-1 min-w-0 flex flex-col gap-5">
+                        {searchResults.filter((_, i) => i % columnCount === col).map(item => (
+                          <div
+                            key={item._id}
+                            className="cursor-pointer transition-transform hover:scale-[1.02] active:scale-[0.99]"
+                          >
+                            <ItemCard item={item} onClick={onSelectItem} onDelete={onDeleteItem} />
+                          </div>
+                        ))}
                       </div>
                     ))}
                   </div>

@@ -3,13 +3,13 @@ import { Link } from 'react-router-dom'
 const PILLARS = [
   {
     tag: 'Isolated',
-    color: 'bg-[#0d5ddf]',
+    color: 'bg-[#1d52d8]',
     title: 'A key for every account',
     body: 'Each account has its own data-encryption key. That key is stored only in wrapped (encrypted) form, sealed by a master key that lives outside our database. Every encrypted value is also bound to its owner, so it cannot be copied into anyone else’s account.',
   },
   {
     tag: 'Encrypted',
-    color: 'bg-[#259d27]',
+    color: 'bg-[#258b30]',
     title: 'Encrypted before it’s stored',
     body: 'Titles, notes, page content, links, AI summaries, tags and space names are encrypted with AES-256-GCM on our servers before they are written to the database. A database leak or a stolen backup reveals ciphertext, not your library.',
   },
@@ -101,7 +101,7 @@ export default function Security() {
           <p className="text-[22px] font-bold font-roc max-w-[560px]">
             See your sign-in history, export your data, or delete your account at any time.
           </p>
-          <Link to="/settings" className="self-start px-6 py-3 rounded-full border-2 border-black text-[13px] font-bold font-circular uppercase tracking-wider bg-black text-white hover:bg-[#f74700] transition-colors">
+          <Link to="/settings" className="self-start px-6 py-3 rounded-full border-2 border-black text-[13px] font-bold font-circular uppercase tracking-wider bg-black text-white hover:bg-[#ea5834] transition-colors">
             Privacy settings
           </Link>
         </section>

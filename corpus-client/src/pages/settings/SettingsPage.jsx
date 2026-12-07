@@ -37,7 +37,7 @@ function Section({ title, kicker, children }) {
 function PillButton({ children, onClick, disabled, tone = 'default', type = 'button' }) {
   const tones = {
     default: 'bg-white text-black hover:bg-black hover:text-white',
-    danger: 'bg-[#f74700] text-white border-black hover:bg-black',
+    danger: 'bg-[#ea5834] text-white border-black hover:bg-black',
   }
   return (
     <button
@@ -68,7 +68,7 @@ function SignInHistory() {
 
       <div className="border-2 border-black rounded-[12px] bg-white overflow-hidden">
         {query.isLoading && <p className="p-6 text-[14px] font-circular text-black/50">Loading…</p>}
-        {query.isError && <p className="p-6 text-[14px] font-circular text-[#f74700]">{errorText(query.error)}</p>}
+        {query.isError && <p className="p-6 text-[14px] font-circular text-[#ea5834]">{errorText(query.error)}</p>}
         {!query.isLoading && entries.length === 0 && !query.isError && (
           <p className="p-6 text-[14px] font-circular text-black/50">Nothing recorded yet.</p>
         )}
@@ -130,7 +130,7 @@ function DeleteAccount({ onDeleted }) {
           className="border-2 border-black rounded-[8px] px-3 py-2 text-[14px] font-normal normal-case tracking-normal"
         />
       </label>
-      {mutation.isError && <p className="text-[13px] text-[#f74700] font-circular">{errorText(mutation.error)}</p>}
+      {mutation.isError && <p className="text-[13px] text-[#ea5834] font-circular">{errorText(mutation.error)}</p>}
       <div className="flex gap-2">
         <PillButton type="submit" tone="danger" disabled={typed !== 'DELETE MY ACCOUNT' || mutation.isPending}>
           {mutation.isPending ? 'Deleting…' : 'Permanently delete'}
@@ -171,7 +171,7 @@ export default function SettingsPage() {
             </div>
           </div>
 
-          {notice && <p className="mb-6 text-[14px] font-circular bg-[#259d27] text-white px-4 py-2 rounded-full inline-block">{notice}</p>}
+          {notice && <p className="mb-6 text-[14px] font-circular bg-[#258b30] text-white px-4 py-2 rounded-full inline-block">{notice}</p>}
 
           <Section kicker="Protection" title="Encryption">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -199,7 +199,7 @@ export default function SettingsPage() {
             <PillButton onClick={() => exportMutation.mutate()} disabled={exportMutation.isPending}>
               {exportMutation.isPending ? 'Preparing…' : 'Export all data'}
             </PillButton>
-            {exportMutation.isError && <p className="mt-3 text-[13px] text-[#f74700] font-circular">{errorText(exportMutation.error)}</p>}
+            {exportMutation.isError && <p className="mt-3 text-[13px] text-[#ea5834] font-circular">{errorText(exportMutation.error)}</p>}
           </Section>
 
           <Section kicker="Sessions" title="Devices">

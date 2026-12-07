@@ -175,12 +175,45 @@
 }
 
 /* Background grid overlay */
+/* App background: the landing page's cardboard grid + paper grain */
 .bg-grid-overlay {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='27.2' height='27.2'%3E%3Cpath d='M0 0 L27.2 0 L27.2 27.2' fill='none' stroke='%23000' stroke-width='0.5' stroke-opacity='0.15'/%3E%3C/svg%3E");
-  background-size: 27.2px 27.2px;
-  mix-blend-mode: multiply;
-  opacity: 0.55;
+  background-color: #eadfc9;
+  background-image: linear-gradient(90deg, #d3c9b5 1px, transparent 0), linear-gradient(#e3d9c3 1px, transparent 0);
+  background-size: 1rem 1rem;
 }
+.bg-grid-overlay::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: url(/images/grain-400.jpg);
+  background-repeat: repeat;
+  mix-blend-mode: overlay;
+  opacity: 0.16;
+}
+
+/*
+ * Paper palette — the one place the landing colours + card textures live.
+ * Blue and red have their own coloured paper scans; the rest tint the neutral
+ * scan with multiply. Use on any coloured block: <div className="tex-blue">.
+ */
+.tex-blue   { background: #1d52d8 url(/images/pricing-3.jpg) center / cover; }
+.tex-red    { background: #ea5834 url(/images/pricing-2.jpg) center / cover; }
+.tex-green  { background: #258b30 url(/images/pricing-1.jpg) center / cover; background-blend-mode: multiply; }
+.tex-orange { background: #faa200 url(/images/pricing-1.jpg) center / cover; background-blend-mode: multiply; }
+.tex-purple { background: #9439f9 url(/images/pricing-1.jpg) center / cover; background-blend-mode: multiply; }
+.tex-ink    { background: #161616 url(/images/pricing-1.jpg) center / cover; background-blend-mode: multiply; }
+.tex-paper  { background: #fdfbf7 url(/images/pricing-1.jpg) center / cover; background-blend-mode: multiply; }
+
+/* Cardboard stock (landing page background scan) */
+.tex-cardboard { background: #eadfc9 url(/images/pricing.jpg) center / cover; }
+
+/* Soft, diffuse shadows: cardboard lifted off the desk, no hard black offsets */
+.soft-shadow-sm { box-shadow: 0 2px 4px rgba(60, 40, 10, 0.10), 0 6px 14px -6px rgba(60, 40, 10, 0.28); }
+.soft-shadow    { box-shadow: 0 4px 10px rgba(60, 40, 10, 0.10), 0 18px 36px -14px rgba(60, 40, 10, 0.38); }
+.soft-shadow-lg { box-shadow: 0 8px 18px rgba(60, 40, 10, 0.12), 0 36px 70px -24px rgba(60, 40, 10, 0.50); }
+
+/* Paper card = soft lift, no outline */
+.paper-card { box-shadow: 0 4px 10px rgba(60, 40, 10, 0.10), 0 18px 36px -14px rgba(60, 40, 10, 0.38); }
 
 .main-border {
   border: 1px solid rgb(94, 94, 94);
@@ -236,12 +269,12 @@
 
 /* Sidebar Background Transition */
 aside { transition: background-color 0.4s cubic-bezier(0.23, 1, 0.32, 1); }
-aside[data-view-active="tags"] { background-color: #259d27 !important; }
+aside[data-view-active="tags"] { background-color: #258b30 !important; }
 aside[data-view-active="spaces"] { background-color: #faa200 !important; }
-aside[data-view-active="dashboard"] { background-color: #f0e3d9 !important; }
+aside[data-view-active="dashboard"] { background-color: #fff8f4 !important; }
 
 /* Active State Borders */
-.side-nav-card[data-active="true"] { border: 2px solid black; }
+.side-nav-card[data-active="true"] { box-shadow: inset 0 0 0 2px rgba(253, 251, 247, 0.85), inset 0 2px 8px rgba(0, 0, 0, 0.25); }
 
 /* Memory Card Grid Reveal */
 .memory-card .grid-reveal {
@@ -262,28 +295,22 @@ aside[data-view-active="dashboard"] { background-color: #f0e3d9 !important; }
 }
 .search-heading:hover span:nth-child(1) { transform: translateY(-6px); color: black; }
 .search-heading:hover span:nth-child(2) { transform: translateY(-3px); color: black; transition-delay: 65ms; }
-.search-heading:hover span:nth-child(3) { transform: translateY(-5px); color: #f74700; transition-delay: 130ms; }
+.search-heading:hover span:nth-child(3) { transform: translateY(-5px); color: #ea5834; transition-delay: 130ms; }
 .search-heading:hover span:nth-child(4) { transform: translateY(-7px); color: #faa200; transition-delay: 195ms; }
 
 /* Neubrutalist Filter Buttons */
 .filter-btn {
-  transition: all 0.15s ease-in-out;
-  border: 2px solid black;
-}
-
-.filter-btn[data-active="true"] {
-  background-color: black !important;
-  color: white !important;
-  transform: translate(3px, 3px);
-  box-shadow: none !important;
-}
-
-.filter-btn[data-active="false"] {
-  box-shadow: 3px 3px 0px black;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+  border: none;
+  box-shadow: 0 2px 4px rgba(60, 40, 10, 0.10), 0 6px 14px -6px rgba(60, 40, 10, 0.28);
 }
 .filter-btn[data-active="false"]:hover {
-  box-shadow: none;
-  transform: translate(3px, 3px);
+  transform: translateY(-2px);
+}
+/* Selected: pressed into the board, with a soft cream ring instead of a black outline */
+.filter-btn[data-active="true"] {
+  transform: translateY(1px);
+  box-shadow: inset 0 0 0 2px rgba(253, 251, 247, 0.85), inset 0 2px 6px rgba(0, 0, 0, 0.25);
 }
 
 /* Modal Animation States */
@@ -296,9 +323,9 @@ aside[data-view-active="dashboard"] { background-color: #f0e3d9 !important; }
 }
 
 /* Input Focus States */
-.input-focus-link:focus { border-color: #0d5ddf !important; box-shadow: 0 0 0 3px rgba(13, 93, 223, 0.1); }
-.input-focus-note:focus { border-color: #f74700 !important; box-shadow: 0 0 0 3px rgba(247, 71, 0, 0.1); }
-.input-focus-quote:focus { border-color: #259d27 !important; box-shadow: 0 0 0 3px rgba(37, 157, 39, 0.1); }
+.input-focus-link:focus { border-color: #1d52d8 !important; box-shadow: 0 0 0 3px rgba(29, 82, 216, 0.12); }
+.input-focus-note:focus { border-color: #ea5834 !important; box-shadow: 0 0 0 3px rgba(234, 88, 52, 0.12); }
+.input-focus-quote:focus { border-color: #258b30 !important; box-shadow: 0 0 0 3px rgba(37, 139, 48, 0.12); }
 .input-focus-image:focus { border-color: #faa200 !important; box-shadow: 0 0 0 3px rgba(250, 162, 0, 0.1); }
 
 /* Saving Animation */
@@ -397,22 +424,13 @@ aside[data-view-active="dashboard"] { background-color: #f0e3d9 !important; }
 }
 
 #sidebar-save-btn {
-  background-color: white;
-  border-color: #0d5ddf;
-  transition: all 0.3s cubic-bezier(0.23, 1, 0.32, 1);
+  transition: transform 0.3s cubic-bezier(0.23, 1, 0.32, 1), box-shadow 0.3s ease, filter 0.3s ease;
 }
 #sidebar-save-btn:hover {
-  background-color: #0d5ddf;
-}
-#sidebar-save-btn:hover #save-btn-text {
-  color: white;
+  box-shadow: 7px 7px 0 rgba(0, 0, 0, 0.16);
 }
 #sidebar-save-btn.is-saving {
-  background-color: white !important;
-  border-color: #0d5ddf !important;
-}
-#sidebar-save-btn.is-saving #save-btn-text {
-  color: #0d5ddf !important;
+  filter: saturate(0.6) brightness(1.1);
 }
 
 /* Space Stacked Card Logic */

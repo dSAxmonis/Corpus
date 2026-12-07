@@ -2,8 +2,7 @@ import { useEffect } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
-import bento1 from '../../assets/bento1.png';
-import bento2 from '../../assets/bento2.png';
+import { SaveLinkArt, SpacesArt } from './BentoArt';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -81,12 +80,7 @@ export default function BentoGallery() {
               
               {/* TOP: Image Card */}
               <div className="bento-panel flex-1 overflow-hidden">
-                <img
-                  alt="Archive Visual"
-                  className="w-full h-full object-cover"
-                  src={bento1}
-                  onLoad={() => ScrollTrigger.refresh()}
-                />
+                <SaveLinkArt />
               </div>
 
               {/* BOTTOM: Yellow Card with tactile paper texture */}
@@ -111,12 +105,7 @@ export default function BentoGallery() {
 
             {/* 3. ORIGINAL MIDDLE IMAGE CARD */}
             <div className="bento-panel bento-panel-medium">
-              <img
-                alt="Textures"
-                className="w-full h-full object-cover"
-                src={bento2}
-                onLoad={() => ScrollTrigger.refresh()}
-              />
+              <SpacesArt />
             </div>
 
             {/* 4. PURPLE & GREEN COLUMN */}

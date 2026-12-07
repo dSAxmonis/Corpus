@@ -23,7 +23,7 @@ const PLANS = [
     price: '₹499',
     period: '/month',
     credits: '2,000 saves',
-    color: '#0d5ddf',
+    color: '#1d52d8',
     features: [
       '2,000 saves per month',
       'AI tagging + TLDR',
@@ -77,7 +77,7 @@ export default function Pricing() {
         </div>
 
         <div className="text-center mb-14">
-          <p className="font-circular text-[12px] uppercase tracking-[0.2em] text-[#0d5ddf] mb-3 font-bold">Plans</p>
+          <p className="font-circular text-[12px] uppercase tracking-[0.2em] text-[#1d52d8] mb-3 font-bold">Plans</p>
           <h1 className="font-roc text-[48px] leading-tight font-bold mb-4 text-black">
             Keep your memory growing.
           </h1>
@@ -119,7 +119,7 @@ export default function Pricing() {
                 <ul className="space-y-3 mb-8">
                   {plan.features.map(f => (
                     <li key={f} className="flex items-start gap-2.5 text-[13.5px]">
-                      <span className="font-circular text-[#0d5ddf] font-bold mt-0.5 shrink-0">✓</span>
+                      <span className="font-circular text-[#1d52d8] font-bold mt-0.5 shrink-0">✓</span>
                       <span className="text-gray-700 leading-snug font-circular font-medium">{f}</span>
                     </li>
                   ))}

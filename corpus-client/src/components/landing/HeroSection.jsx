@@ -44,7 +44,15 @@ export default function HeroSection() {
                 <span className="px-4 py-1.5 rounded-full border border-black bg-[#258b30]/10 text-[#258b30] font-bold text-sm">
                   images
                 </span>
-                <span className="opacity-70">in one single, private place.</span>
+                <span className="opacity-70">in one private,</span>
+                <span className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full border border-black bg-black/[0.06] text-black font-bold text-sm">
+                  <svg viewBox="0 0 18 22" className="w-3 h-3.5 text-[#258b30]" aria-hidden="true">
+                    <path d="M4 9V6.5a5 5 0 0 1 10 0V9" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+                    <rect x="1" y="9" width="16" height="12" rx="2.5" fill="currentColor" />
+                  </svg>
+                  encrypted
+                </span>
+                <span className="opacity-70">place.</span>
               </div>
             </div>
           </div>
