@@ -162,9 +162,12 @@ export async function sendOtpEmail(email, otp, name) {
 </html>
 `
 
-  console.log('\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━')
-  console.log(`[EMAIL SERVICE] Verification OTP for ${email}: ${otp}`)
-  console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n')
+  // Handy in development; never print a live one-time code in production logs
+  if (process.env.NODE_ENV !== 'production') {
+    console.log('\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━')
+    console.log(`[EMAIL SERVICE] Verification OTP for ${email}: ${otp}`)
+    console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n')
+  }
 
   if (activeTransporter) {
     try {

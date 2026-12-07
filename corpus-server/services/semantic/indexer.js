@@ -1,7 +1,10 @@
 import mongoose from 'mongoose'
 import { Document } from '@langchain/core/documents'
 import { RecursiveCharacterTextSplitter } from '@langchain/textsplitters'
-import { getVectorStore, getChunksCollection } from './vectorStore.js'
+import Item from '../../models/Item.js'
+import ItemChunk from '../../models/ItemChunk.js'
+import { aiAllowed } from '../ai/router.js'
+import { getEmbeddings, embeddingsConfigured } from './embeddings.js'
 import { SEMANTIC } from './config.js'
 
 /**
@@ -30,32 +33,35 @@ function buildHeader(item) {
   if (item.contentType?.trim()) lines.push(`Type: ${item.contentType.trim()}`)
   const tags = (item.tags || []).filter(t => typeof t === 'string' && t.trim())
   if (tags.length) lines.push(`Tags: ${tags.join(', ')}`)
+  if (item.tldr?.trim()) lines.push(`TL;DR: ${item.tldr.trim()}`)
   if (item.summary?.trim()) lines.push(`Summary: ${item.summary.trim()}`)
   return lines.join('\n')
 }
 
-/** The long text that's worth splitting: your own note plus the item's content. */
+/**
+ * The long text that's worth splitting: your own note plus the item's content.
+ * PDFs are the exception: their pages are already chunked (with page numbers)
+ * by the PDF job, so here they only get the header chunk.
+ */
 function buildBody(item) {
   const parts = []
   if (item.note?.trim()) parts.push(`Note: ${item.note.trim()}`)
-  if (item.content?.trim()) parts.push(item.content.trim())
+  if (item.type !== 'pdf' && item.content?.trim()) parts.push(item.content.trim())
   return parts.join('\n\n').slice(0, SEMANTIC.maxItemChars)
 }
 
 /**
  * DOCUMENT = LangChain's standard unit of data: { pageContent, metadata }.
- * pageContent gets embedded. metadata is stored next to the vector, and we use it
- * to know which item a chunk belongs to and to filter by user.
+ * pageContent gets embedded. metadata says which item and user a chunk belongs to.
+ *
+ * `item` must be the DECRYPTED item (what Mongoose gives you after a find).
  */
 export async function itemToDocuments(item) {
   const header = buildHeader(item)
   const body = buildBody(item)
-
   const metadata = {
     itemId: new mongoose.Types.ObjectId(String(item._id)),
     userId: new mongoose.Types.ObjectId(String(item.userId)),
-    type: item.type,
-    contentType: item.contentType || '',
   }
 
   // Short items (most notes, quotes, images) become a single chunk.
@@ -72,29 +78,74 @@ export async function itemToDocuments(item) {
 }
 
 /**
- * Remove an item's old chunks, then embed and store the new ones.
- * Call this whenever an item is saved or its text changes.
+ * Has the user switched AI off for this item (or deleted it for good) since
+ * we started? Read straight from the DB — the item object we were handed may be
+ * minutes old, because embedding runs in the background.
+ */
+export async function aiStillAllowed(itemId) {
+  const fresh = await Item.collection.findOne(
+    { _id: new mongoose.Types.ObjectId(String(itemId)) },
+    { projection: { aiOptOut: 1 } }
+  )
+  return Boolean(fresh) && !fresh.aiOptOut
+}
+
+/** Delete an item's semantic chunks (its PDF page chunks are left alone). */
+export async function removeItemFromIndex(itemId) {
+  await ItemChunk.deleteMany({ itemId, kind: 'item' })
+}
+
+/**
+ * Embed an item and store its chunks — encrypted. Call this whenever an item
+ * is saved or its text changes.
+ *
+ *   1. Document + splitter on the decrypted text   (LangChain)
+ *   2. embedDocuments() → one vector per chunk       (LangChain + Gemini)
+ *   3. ItemChunk.create() → the encryption plugin turns `text` into
+ *      enc:v2:… with the owner's key before it reaches MongoDB
+ *
+ * Respects the AI routing policy: if the user opted this item out of AI (or
+ * Gemini isn't approved for it), its chunks are removed and nothing is sent.
  */
 export async function indexItem(item) {
-  const docs = await itemToDocuments(item)
   await removeItemFromIndex(item._id)
+  if (!aiAllowed(item, 'gemini') || !embeddingsConfigured()) return 0
+
+  const docs = await itemToDocuments(item)
   if (docs.length === 0) return 0
 
-  // addDocuments = embed each Document's pageContent, then insert it into Mongo.
-  await getVectorStore().addDocuments(docs)
+  const vectors = await getEmbeddings().embedDocuments(docs.map(d => d.pageContent))
+
+  // The user may have switched "AI processing" off while Gemini was working
+  if (!(await aiStillAllowed(item._id))) return 0
+  await ItemChunk.create(docs.map((doc, i) => ({
+    userId: doc.metadata.userId,
+    itemId: doc.metadata.itemId,
+    kind: 'item',
+    ordinal: -(i + 1), // negative, so they never collide with PDF page chunks (0, 1, 2…)
+    text: doc.pageContent, // plain here, encrypted by the model plugin on save
+    embedding: vectors[i],
+  })))
+  // ...or in the moment between that check and the write: then undo it
+  if (!(await aiStillAllowed(item._id))) {
+    await removeItemFromIndex(item._id)
+    return 0
+  }
   return docs.length
 }
 
-export async function removeItemFromIndex(itemId) {
-  await getChunksCollection().deleteMany({ itemId: new mongoose.Types.ObjectId(String(itemId)) })
+/** Embed many texts at once (PDF pages). Returns one vector per text. */
+export async function embedTexts(texts) {
+  return getEmbeddings().embedDocuments(texts)
 }
 
 /**
  * Same as indexItem, but never throws. Logs instead, because indexing runs in the
  * background after the HTTP response and must not crash the server.
+ * (Logs ids only — never item text.)
  */
 export function indexItemInBackground(item) {
-  indexItem(item)
+  return indexItem(item)
     .then(n => console.log(`[semantic] indexed item ${item._id} (${n} chunk${n === 1 ? '' : 's'})`))
     .catch(err => console.error(`[semantic] failed to index item ${item._id}:`, err.message))
 }
