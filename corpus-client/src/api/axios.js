@@ -2,7 +2,10 @@ import axios from 'axios'
 import useAuthStore from '../store/authStore.js'
 import { clearSession, saveSession } from '../utils/authStorage.js'
 
-const BASE = import.meta.env.VITE_API_URL || 'http://localhost:5001/api'
+// Same-origin by default: the dev server (vite.config.js) and Vercel (vercel.json)
+// proxy /api to the backend, so auth cookies are first-party and survive browsers
+// that block third-party cookies (incognito, Safari).
+const BASE = import.meta.env.VITE_API_URL || '/api'
 
 const api = axios.create({
   baseURL: BASE,

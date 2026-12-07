@@ -8,9 +8,10 @@ if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
       {
         clientID: process.env.GOOGLE_CLIENT_ID,
         clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-        // Relative URL: passport-oauth2 builds the full URL from the incoming request
-        // Works automatically on localhost AND production without any extra env var
-        callbackURL: '/api/auth/google/callback',
+        // GOOGLE_CALLBACK_URL pins the callback to the frontend's domain when the API is
+        // reached through its /api proxy, so the session cookies are first-party.
+        // Unset: a relative URL, built from the incoming request (fine on localhost).
+        callbackURL: process.env.GOOGLE_CALLBACK_URL || '/api/auth/google/callback',
         proxy: true,
       },
       async (accessToken, refreshToken, profile, done) => {
