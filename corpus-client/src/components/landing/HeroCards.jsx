@@ -38,7 +38,7 @@ export default function HeroCards() {
     });
 
     // Fade out hero text on scroll
-    heroTl.to(['#hero-title', '#hero-description', '#hero-trust'], {
+    heroTl.to(['#hero-title', '#hero-description'], {
       opacity: 0,
       scale: 0.75,
       //y: -120,
