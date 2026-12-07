@@ -4,7 +4,7 @@ import Item from '../models/Item.js'
 import User from '../models/User.js'
 import { scrapeUrl } from '../services/scraper.js'
 import { generateSummaryAndTags } from '../services/openai.js'
-import { buildItemEmbeddingText, generateEmbedding } from '../services/embedding.js'
+import { indexItemInBackground, removeItemFromIndex } from '../services/semantic/indexer.js'
 
 const createItemSchema = z.object({
   type: z.enum(['link', 'image', 'note', 'quote']),
@@ -59,27 +59,9 @@ export async function processItemAI(item) {
         console.log(`[ai] item ${itemId} successfully completed processing: status=ready, aiFailed=false`)
       }
 
-      // Generate 768-dim vector embedding for Deep Recall
-      try {
-        const textToEmbed = buildItemEmbeddingText({
-          title: updatedItem.title || title,
-          contentType: updatedItem.contentType || contentType,
-          tags: updatedItem.tags || tags,
-          summary: updatedItem.summary || summary,
-          note: currentItem.note,
-          content: currentItem.content,
-          url: currentItem.url,
-        })
-        if (textToEmbed) {
-          const embedding = await generateEmbedding(textToEmbed, 'RETRIEVAL_DOCUMENT')
-          if (embedding) {
-            await Item.updateOne({ _id: item._id }, { embedding })
-            console.log(`[embedding] Vectorized item ${itemId} (768 dimensions)`)
-          }
-        }
-      } catch (embedErr) {
-        console.warn(`[embedding] Failed to vectorize item ${itemId}:`, embedErr.message)
-      }
+      // Embed the item's chunks into the vector store for semantic search (Deep Recall).
+      // Runs even if the AI step failed: title and content are still searchable.
+      indexItemInBackground(updatedItem)
     } else {
       console.warn(`[ai] item ${itemId} was deleted during background processing`)
     }
@@ -220,22 +202,10 @@ export async function updateItem(req, res) {
     )
     if (!item) return res.status(404).json({ error: 'Item not found' })
 
-    // If semantic text changed, refresh embedding asynchronously in background
+    // If the searchable text changed, re-index the item's chunks in the background
     const semanticFields = ['title', 'content', 'tags', 'note', 'summary']
     if (semanticFields.some(f => req.body[f] !== undefined)) {
-      setImmediate(async () => {
-        try {
-          const text = buildItemEmbeddingText(item)
-          if (text) {
-            const embedding = await generateEmbedding(text, 'RETRIEVAL_DOCUMENT')
-            if (embedding) {
-              await Item.updateOne({ _id: item._id }, { embedding })
-            }
-          }
-        } catch (e) {
-          console.warn('[embedding] Async update failed:', e.message)
-        }
-      })
+      indexItemInBackground(item)
     }
 
     return res.json({ item })
@@ -249,6 +219,10 @@ export async function deleteItem(req, res) {
       { deletedAt: new Date() }, { new: true }
     )
     if (!item) return res.status(404).json({ error: 'Item not found' })
+    // Drop its chunks so deleted items stop showing up in semantic search
+    removeItemFromIndex(item._id).catch(err =>
+      console.error(`[semantic] failed to remove item ${item._id} from index:`, err.message)
+    )
     return res.json({ success: true })
   } catch { return res.status(400).json({ error: 'Invalid item id' }) }
 }
