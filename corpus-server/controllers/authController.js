@@ -149,7 +149,7 @@ export async function verifyOtp(req, res) {
 
     const user = await User.create({
       name: otpRecord.name,
-      email: otpRecord.email,
+      email,
       passwordHash: otpRecord.passwordHash,
       credits: 100,
       plan: 'free',

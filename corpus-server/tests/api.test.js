@@ -75,6 +75,22 @@ describe('API: encryption at rest, sign-in history, auth hardening, deletion', {
     assert.equal((await alice.get('/items/search?q=' + encodeURIComponent('a-b (weird'))).status, 200)
   })
 
+  test('email signup: verifying the code creates the account', async () => {
+    const c = srv.client()
+    const s = await c.post('/auth/signup', { name: 'Frank', email: 'frank@test.dev', password: 'correct horse battery' })
+    assert.equal(s.status, 200, JSON.stringify(s.body))
+
+    // Replace the emailed code with one we know (same record shape the server stores)
+    const { getOtp, saveOtp } = await import('../services/otpStore.js')
+    const pending = await getOtp('frank@test.dev')
+    await saveOtp('frank@test.dev', { ...pending, otpHash: hashOtp('frank@test.dev', '123456') })
+
+    const v = await c.post('/auth/verify-otp', { email: 'frank@test.dev', otp: '123456' })
+    assert.equal(v.status, 201, JSON.stringify(v.body))
+    assert.equal(v.body.user.email, 'frank@test.dev')
+    assert.ok(await User.findOne({ email: 'frank@test.dev' }))
+  })
+
   test('users are isolated', async () => {
     assert.equal((await bob.get(`/items/${noteId}`)).status, 404)
     assert.equal((await bob.get('/items/search?q=quantum')).body.items.length, 0)
