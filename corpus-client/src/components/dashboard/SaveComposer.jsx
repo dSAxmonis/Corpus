@@ -273,39 +273,24 @@ export default function SaveComposer({ isOpen, onClose, onSave, isSaving, initia
                         placeholder="Title (optional — we'll use the filename)"
                         className="w-full border-2 border-gray-100 rounded-[4px] p-4 text-[14px] font-circular focus:ring-0 focus:outline-none transition-all placeholder:text-gray-300 text-black focus:border-[#9439f9]"
                       />
-
-                      <label className="flex items-start gap-3 cursor-pointer select-none">
-                        <input
-                          type="checkbox"
-                          checked={aiOptOut}
-                          onChange={e => setAiOptOut(e.target.checked)}
-                          className="mt-0.5 w-4 h-4 accent-black"
-                        />
-                        <span className="text-[13px] font-circular text-gray-600 leading-snug">
-                          <b className="text-black">Keep this PDF away from AI.</b> It's still encrypted and searchable by its text,
-                          but never sent to an AI provider — so no summary or auto-tags.
-                        </span>
-                      </label>
                     </div>
                   )}
 
                   {/* Decide BEFORE saving: once sent to an AI provider, it can't be un-sent */}
-                  {type !== 'pdf' && (
-                    <div className="flex items-center justify-between gap-4 select-none">
-                      <span className="text-[13px] font-circular font-bold text-black">Keep away from AI</span>
-                      <button
-                        type="button"
-                        role="switch"
-                        aria-checked={aiOptOut}
-                        aria-label="Keep away from AI"
-                        title={aiOptOut ? 'Never sent to an AI provider: no summary, tags or search by meaning' : 'AI makes a summary, tags and search by meaning'}
-                        onClick={() => setAiOptOut(v => !v)}
-                        className={`shrink-0 w-10 h-[22px] rounded-full border border-black relative transition-colors ${aiOptOut ? 'bg-black' : 'bg-white'}`}
-                      >
-                        <span className={`absolute top-[2px] w-4 h-4 rounded-full transition-all ${aiOptOut ? 'left-[20px] bg-white' : 'left-[2px] bg-black'}`} />
-                      </button>
-                    </div>
-                  )}
+                  <div className="flex items-center justify-between gap-4 select-none">
+                    <span className="text-[13px] font-circular font-bold text-black">Keep away from AI</span>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={aiOptOut}
+                      aria-label="Keep away from AI"
+                      title={aiOptOut ? 'Never sent to an AI provider: no summary, tags or search by meaning' : 'AI makes a summary, tags and search by meaning'}
+                      onClick={() => setAiOptOut(v => !v)}
+                      className={`shrink-0 w-10 h-[22px] rounded-full border border-black relative transition-colors ${aiOptOut ? 'bg-black' : 'bg-white'}`}
+                    >
+                      <span className={`absolute top-[2px] w-4 h-4 rounded-full transition-all ${aiOptOut ? 'left-[20px] bg-white' : 'left-[2px] bg-black'}`} />
+                    </button>
+                  </div>
 
                   {error && <p className="text-[12.5px] text-red-600 font-circular">{error}</p>}
                 </form>
