@@ -16,7 +16,6 @@ import Item from '../models/Item.js'
 import ItemChunk from '../models/ItemChunk.js'
 import { assertEncryptionConfigured, getUserCipher } from '../services/crypto.js'
 import { chunkIndexHashes } from '../services/search/documentSearch.js'
-import { runAsSystem } from '../services/audit.js'
 import { indexItem } from '../services/semantic/indexer.js'
 import { embeddingsConfigured } from '../services/semantic/embeddings.js'
 
@@ -26,29 +25,28 @@ async function run() {
   await mongoose.connect(process.env.MONGO_URI)
 
   let indexed = 0, chunks = 0, failed = 0, pages = 0
-  await runAsSystem('Rebuilding your search index', async () => {
-    const total = await Item.countDocuments({ deletedAt: null })
-    let n = 0
-    for await (const item of Item.find({ deletedAt: null }).cursor()) {
-      n++
-      try {
-        const count = await indexItem(item)
-        chunks += count
-        indexed++
-        console.log(`[${n}/${total}] ${item._id} -> ${count} chunk(s)`) // ids only, never titles
-      } catch (err) {
-        failed++
-        console.error(`[${n}/${total}] ${item._id} FAILED: ${err.message}`)
-      }
+  const total = await Item.countDocuments({ deletedAt: null })
+  let n = 0
+  for await (const item of Item.find({ deletedAt: null }).cursor()) {
+    n++
+    try {
+      const count = await indexItem(item)
+      chunks += count
+      indexed++
+      console.log(`[${n}/${total}] ${item._id} -> ${count} chunk(s)`) // ids only, never titles
+    } catch (err) {
+      failed++
+      console.error(`[${n}/${total}] ${item._id} FAILED: ${err.message}`)
     }
+  }
 
-    // Encrypted keyword index of PDF pages
-    for await (const chunk of ItemChunk.find({ kind: { $ne: 'item' } }).cursor()) {
-      const cipher = await getUserCipher(chunk.userId)
-      await ItemChunk.updateOne({ _id: chunk._id }, { $set: { tokenIndex: chunkIndexHashes(cipher, chunk.text) } })
-      pages++
-    }
-  })
+  // Encrypted keyword index of PDF pages
+  for await (const chunk of ItemChunk.find({ kind: { $ne: 'item' } }).cursor()) {
+    const cipher = await getUserCipher(chunk.userId)
+    await ItemChunk.updateOne({ _id: chunk._id }, { $set: { tokenIndex: chunkIndexHashes(cipher, chunk.text) } })
+    pages++
+  }
+
 
   console.log(`\n[reindex] done: ${indexed} items indexed (${chunks} chunks), ${failed} failed; ${pages} PDF page chunk(s) re-keyed`)
   if (failed) process.exitCode = 1

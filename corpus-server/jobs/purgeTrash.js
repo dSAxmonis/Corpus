@@ -3,7 +3,6 @@ import ItemChunk from '../models/ItemChunk.js'
 import User from '../models/User.js'
 import { deleteFile } from '../services/storage/index.js'
 import { getEnv } from '../config/env.js'
-import { runAsSystem } from '../services/audit.js'
 import { destroyMedia } from '../services/media.js'
 
 /**
@@ -17,9 +16,9 @@ export async function purgeTrash({ now = Date.now() } = {}) {
   let total = 0
 
   for (;;) {
-    const batch = await runAsSystem('Permanently deleting items from trash', () =>
-      Item.find({ deletedAt: { $lte: cutoff } }).select('userId thumbnailUrl file.storageKey file.sizeBytes').limit(BATCH)
-    )
+    const batch = await Item.find({ deletedAt: { $lte: cutoff } })
+      .select('userId thumbnailUrl file.storageKey file.sizeBytes')
+      .limit(BATCH)
     if (batch.length === 0) break
     const ids = batch.map(i => i._id)
     await ItemChunk.deleteMany({ itemId: { $in: ids } })

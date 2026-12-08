@@ -74,7 +74,7 @@ sequenceDiagram
     participant DB as MongoDB
 
     C->>MW: GET /api/items/search?q=…
-    MW->>Ctl: context { requestId, actor: user, ip }
+    MW->>Ctl: context { requestId, ip, userAgent }
     Ctl->>DB: Item.find(...) via Mongoose
     DB-->>P: ciphertext documents
     P->>K: getUserKeys(userId)
@@ -85,7 +85,7 @@ sequenceDiagram
 ```
 
 - **Transparent to business logic.** `models/plugins/encryptedFields.js` encrypts in `pre('save')` and update hooks and decrypts in post-query and aggregate hooks. Controllers work with plaintext and never call crypto directly, except to compute a blind index for a filter.
-- **Background work** runs under `runAsSystem(purpose, fn)`, its own `system` context.
+- **Background work** (AI summaries, embeddings, PDF jobs, trash purge) runs after the response and writes no audit events; only security events are logged.
 - **Keyword search runs in-app** over decrypted candidates, because MongoDB `$text`/`$regex` can't index ciphertext. Semantic search still uses Atlas Vector Search.
 
 ## 5. Authentication hardening

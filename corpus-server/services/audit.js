@@ -1,5 +1,5 @@
 import AuditLog from '../models/AuditLog.js'
-import { createContext, runWithContext, getContext } from './requestContext.js'
+import { getContext } from './requestContext.js'
 
 /**
  * Security events only: sign-ins, failed sign-ins, lockouts, password and
@@ -22,10 +22,4 @@ export async function auditEvent(userId, type, purpose, req) {
   } catch (err) {
     console.error('[audit] failed to write event:', err.message)
   }
-}
-
-/** Run background work (AI tagging, PDF processing, purge) as the `system` actor. */
-export async function runAsSystem(purpose, fn) {
-  const ctx = createContext({ actor: 'system', action: `system:${purpose}`, purpose })
-  return runWithContext(ctx, fn)
 }

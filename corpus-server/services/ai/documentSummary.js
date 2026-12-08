@@ -1,4 +1,4 @@
-import { callGroq } from '../openai.js'
+import { callGroq } from './groq.js'
 
 /**
  * Summaries for long documents via map → reduce:

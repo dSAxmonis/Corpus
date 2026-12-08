@@ -2,7 +2,6 @@ import Item from '../models/Item.js'
 import ItemChunk from '../models/ItemChunk.js'
 import User from '../models/User.js'
 import { registerJob, heartbeat, PermanentJobError } from '../services/queue.js'
-import { runAsSystem } from '../services/audit.js'
 import { getDecryptedFile } from '../services/storage/index.js'
 import { extractPdfPages, PdfError } from '../services/pdf/index.js'
 import { chunkPages, totalTextLength } from '../services/pdf/chunker.js'
@@ -26,89 +25,87 @@ const setProgress = (itemId, stage, progress, extra = {}) =>
  *   → [AI allowed] page embeddings → map-reduce summary → header chunk (title + summary)
  */
 async function run({ itemId }, job) {
-  await runAsSystem('Reading your PDF to make it searchable', async () => {
-    const item = await Item.findOne({ _id: itemId, deletedAt: null }).select('+file.hashIndex')
-    if (!item) return // deleted meanwhile: nothing to do
-    const userId = item.userId
-    const user = await User.findById(userId).select('plan')
-    const plan = planFor(user)
+  const item = await Item.findOne({ _id: itemId, deletedAt: null }).select('+file.hashIndex')
+  if (!item) return // deleted meanwhile: nothing to do
+  const userId = item.userId
+  const user = await User.findById(userId).select('plan')
+  const plan = planFor(user)
 
-    // 1. Extract
-    await setProgress(itemId, 'extracting', 5)
-    const buffer = await getDecryptedFile({ userId, itemId, key: item.file.storageKey })
-    let extracted
+  // 1. Extract
+  await setProgress(itemId, 'extracting', 5)
+  const buffer = await getDecryptedFile({ userId, itemId, key: item.file.storageKey })
+  let extracted
+  try {
+    extracted = await extractPdfPages(buffer, item.file.pagesIndexed)
+  } catch (err) {
+    if (err instanceof PdfError && err.code !== 'timeout') throw new PermanentJobError(`We couldn't read this PDF (${err.code}).`, err.code)
+    throw err
+  }
+  await heartbeat(job._id)
+
+  // 2. Chunk + encrypted inverted index (local; never leaves our servers)
+  await setProgress(itemId, 'indexing', 30)
+  const chunks = chunkPages(extracted.pages)
+  const cipher = await getUserCipher(userId)
+  await ItemChunk.deleteMany({ itemId }) // idempotent on retry
+  for (let i = 0; i < chunks.length; i += 50) {
+    await ItemChunk.create(chunks.slice(i, i + 50).map(c => ({
+      userId,
+      itemId,
+      ordinal: c.ordinal,
+      pageStart: c.pageStart,
+      pageEnd: c.pageEnd,
+      pageOffsets: c.pageOffsets,
+      text: c.text,
+      tokenIndex: chunkIndexHashes(cipher, c.text),
+    })))
+  }
+
+  const noText = totalTextLength(extracted.pages) < MIN_TEXT_CHARS
+  const truncated = item.file.pagesIndexed < item.file.pageCount
+  const note = noText ? 'no_text' : truncated ? 'truncated' : ''
+
+  // 3. AI enrichment — only if the user and the routing policy allow it
+  const update = { status: 'ready', aiFailed: false, 'processing.note': note }
+  if (!noText && aiAllowed(item, 'gemini') && embeddingsConfigured()) {
+    await setProgress(itemId, 'indexing', 45)
     try {
-      extracted = await extractPdfPages(buffer, item.file.pagesIndexed)
+      // Embed the decrypted page text; only the vectors are written here
+      const vectors = await embedTexts(chunks.map(c => c.text))
+      // Skip the write if "AI processing" was switched off meanwhile
+      if (await aiStillAllowed(itemId)) await ItemChunk.bulkWrite(vectors.map((v, i) => v && {
+        updateOne: { filter: { itemId, ordinal: chunks[i].ordinal }, update: { $set: { embedding: v } } },
+      }).filter(Boolean))
     } catch (err) {
-      if (err instanceof PdfError && err.code !== 'timeout') throw new PermanentJobError(`We couldn't read this PDF (${err.code}).`, err.code)
-      throw err
+      console.warn(`[pdf] chunk embeddings failed for ${itemId}:`, err.message) // keyword search still works
     }
     await heartbeat(job._id)
+  }
 
-    // 2. Chunk + encrypted inverted index (local; never leaves our servers)
-    await setProgress(itemId, 'indexing', 30)
-    const chunks = chunkPages(extracted.pages)
-    const cipher = await getUserCipher(userId)
-    await ItemChunk.deleteMany({ itemId }) // idempotent on retry
-    for (let i = 0; i < chunks.length; i += 50) {
-      await ItemChunk.create(chunks.slice(i, i + 50).map(c => ({
-        userId,
-        itemId,
-        ordinal: c.ordinal,
-        pageStart: c.pageStart,
-        pageEnd: c.pageEnd,
-        pageOffsets: c.pageOffsets,
-        text: c.text,
-        tokenIndex: chunkIndexHashes(cipher, c.text),
-      })))
+  if (!noText && aiAllowed(item, 'groq')) {
+    await setProgress(itemId, 'summarizing', 70)
+    try {
+      const s = await summarizeDocument({ title: item.title, chunks, maxSections: plan.summarySections })
+      Object.assign(update, { tldr: s.tldr, summary: s.summary, keyPoints: s.keyPoints, tags: s.tags, docType: s.docType })
+    } catch (err) {
+      console.warn(`[pdf] summary failed for ${itemId}:`, err.message)
+      update.aiFailed = true
     }
+  }
 
-    const noText = totalTextLength(extracted.pages) < MIN_TEXT_CHARS
-    const truncated = item.file.pagesIndexed < item.file.pageCount
-    const note = noText ? 'no_text' : truncated ? 'truncated' : ''
+  update['processing.stage'] = 'done'
+  update['processing.progress'] = 100
+  const saved = await Item.findOneAndUpdate({ _id: itemId, userId, deletedAt: null }, update, { new: true })
 
-    // 3. AI enrichment — only if the user and the routing policy allow it
-    const update = { status: 'ready', aiFailed: false, 'processing.note': note }
-    if (!noText && aiAllowed(item, 'gemini') && embeddingsConfigured()) {
-      await setProgress(itemId, 'indexing', 45)
-      try {
-        // Embed the decrypted page text; only the vectors are written here
-        const vectors = await embedTexts(chunks.map(c => c.text))
-        // Skip the write if "AI processing" was switched off meanwhile
-        if (await aiStillAllowed(itemId)) await ItemChunk.bulkWrite(vectors.map((v, i) => v && {
-          updateOne: { filter: { itemId, ordinal: chunks[i].ordinal }, update: { $set: { embedding: v } } },
-        }).filter(Boolean))
-      } catch (err) {
-        console.warn(`[pdf] chunk embeddings failed for ${itemId}:`, err.message) // keyword search still works
-      }
-      await heartbeat(job._id)
+  // 4. Header chunk (title + summary + tags), so Deep Recall can match the
+  //    document as a whole, not just single pages
+  if (saved && !noText) {
+    try {
+      await indexItem(saved)
+    } catch (err) {
+      console.warn(`[pdf] header chunk failed for ${itemId}:`, err.message)
     }
-
-    if (!noText && aiAllowed(item, 'groq')) {
-      await setProgress(itemId, 'summarizing', 70)
-      try {
-        const s = await summarizeDocument({ title: item.title, chunks, maxSections: plan.summarySections })
-        Object.assign(update, { tldr: s.tldr, summary: s.summary, keyPoints: s.keyPoints, tags: s.tags, docType: s.docType })
-      } catch (err) {
-        console.warn(`[pdf] summary failed for ${itemId}:`, err.message)
-        update.aiFailed = true
-      }
-    }
-
-    update['processing.stage'] = 'done'
-    update['processing.progress'] = 100
-    const saved = await Item.findOneAndUpdate({ _id: itemId, userId, deletedAt: null }, update, { new: true })
-
-    // 4. Header chunk (title + summary + tags), so Deep Recall can match the
-    //    document as a whole, not just single pages
-    if (saved && !noText) {
-      try {
-        await indexItem(saved)
-      } catch (err) {
-        console.warn(`[pdf] header chunk failed for ${itemId}:`, err.message)
-      }
-    }
-  })
+  }
 }
 
 /** Out of retries: tell the user, and refund the credits we charged. */

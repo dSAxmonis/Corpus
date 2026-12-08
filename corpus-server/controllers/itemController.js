@@ -3,10 +3,9 @@ import { z } from 'zod'
 import Item from '../models/Item.js'
 import User from '../models/User.js'
 import { scrapeUrl } from '../services/scraper.js'
-import { generateSummaryAndTags } from '../services/openai.js'
+import { generateSummaryAndTags } from '../services/ai/groq.js'
 import { indexItemInBackground, removeItemFromIndex } from '../services/semantic/indexer.js'
 import { blindIndexFor } from '../services/crypto.js'
-import { runAsSystem } from '../services/audit.js'
 import { isMediaRef, isOwnedRef, presentItem } from '../services/media.js'
 import { aiAllowed } from '../services/ai/router.js'
 import { enqueue } from '../services/queue.js'
@@ -27,14 +26,8 @@ const createItemSchema = z.object({
 })
 
 
-// Background processor helper for AI summarization & tagging
-// it goto generateTagandSummary function in services OpenAI
-export function processItemAI(item) {
-  // Runs after the response is sent, as the `system` actor
-  return runAsSystem('AI tagging & summary', () => processItemAIInner(item))
-}
-
-async function processItemAIInner(item) {
+// Background AI step (summary, tags, search vectors). Runs after the response is sent.
+export async function processItemAI(item) {
   const itemId = item._id.toString()
   console.log(`[ai] starting item ${itemId}`)
   
