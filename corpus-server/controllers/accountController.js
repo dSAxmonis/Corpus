@@ -14,9 +14,7 @@ import { shredUserKey } from '../services/keys/keyService.js'
 import { destroyMedia, presentItem } from '../services/media.js'
 import { auditEvent } from '../services/audit.js'
 import { getEnv } from '../config/env.js'
-
-const isProd = process.env.NODE_ENV === 'production'
-const cookieOpts = { httpOnly: true, secure: isProd, sameSite: isProd ? 'none' : 'lax' }
+import { authCookieOptions } from '../config/cookies.js'
 
 // ── Sign-in history ───────────────────────────────────────────────────────
 
@@ -84,8 +82,8 @@ export async function signOutEverywhere(req, res) {
     await User.updateOne({ _id: req.user.id }, { refreshTokens: [], rotatedTokens: [] })
     await revokeAllAccessTokens(req.user.id) // every device's access token stops working now
     auditEvent(req.user.id, 'auth.logout_all', 'Signed out of all devices', req)
-    res.clearCookie('refreshToken', cookieOpts)
-    res.clearCookie('accessToken', cookieOpts)
+    res.clearCookie('refreshToken', authCookieOptions)
+    res.clearCookie('accessToken', authCookieOptions)
     return res.json({ success: true })
   } catch (err) {
     console.error('[signOutEverywhere]', err.message)
@@ -141,8 +139,8 @@ export async function deleteAccount(req, res) {
     await User.deleteOne({ _id: userId })
     await revokeAllAccessTokens(userId)
 
-    res.clearCookie('refreshToken', cookieOpts)
-    res.clearCookie('accessToken', cookieOpts)
+    res.clearCookie('refreshToken', authCookieOptions)
+    res.clearCookie('accessToken', authCookieOptions)
     res.json({ success: true })
 
     destroyMedia(media).then(n => console.log(`[deleteAccount] removed ${n} media file(s) for deleted user`))
