@@ -12,8 +12,7 @@ import { saveOtp, getOtp, deleteOtp, recordOtpFailure, getOtpAttempts } from '..
 import {
   loginLockRemaining, recordLoginFailure, clearLoginFailures, revokeAccessToken, revokeAllAccessTokens,
 } from '../services/authGuard.js'
-
-const isProd = process.env.NODE_ENV === 'production'
+import { authCookieOptions } from '../config/cookies.js'
 
 function generateAccessToken(userId) {
   // jti lets a single token be revoked on logout (see services/authGuard.js)
@@ -23,9 +22,7 @@ function generateAccessToken(userId) {
 
 function setAccessTokenCookie(res, token){
   res.cookie('accessToken', token, {
-    httpOnly: true,
-    secure: isProd,
-    sameSite: isProd ? 'none' : 'lax',
+    ...authCookieOptions,
     maxAge: 15 * 60 * 1000, // 15 minutes
   })
 }
@@ -65,9 +62,7 @@ function lockedResponse(res, ms) {
 
 function setRefreshTokenCookie(res, token) {
   res.cookie('refreshToken', token, {
-    httpOnly: true,
-    secure: isProd,
-    sameSite: isProd ? 'none' : 'lax',
+    ...authCookieOptions,
     maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
   })
 }
@@ -376,17 +371,9 @@ export async function logout(req, res) {
     }
   }
   
-  res.clearCookie('refreshToken', {
-    httpOnly: true,
-    secure: isProd,
-    sameSite: isProd ? 'none' : 'lax',
-  })
+  res.clearCookie('refreshToken', authCookieOptions)
   
-  res.clearCookie('accessToken', {
-    httpOnly: true,
-    secure: isProd,
-    sameSite: isProd ? 'none' : 'lax',
-  })
+  res.clearCookie('accessToken', authCookieOptions)
 
   return res.json({ success: true })
 }

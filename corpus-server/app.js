@@ -5,6 +5,7 @@ import cookieParser from 'cookie-parser'
 import passport from './config/passport.js'
 import { getEnv, csv } from './config/env.js'
 import { requestContextMiddleware } from './middleware/requestContext.js'
+import { csrfGuard } from './middleware/csrfGuard.js'
 import { apiLimiter } from './middleware/rateLimits.js'
 import mongoose from 'mongoose'
 import { kvHealth } from './services/redis.js'
@@ -33,6 +34,7 @@ export function createApp() {
   ])
   const isDevOrigin = origin =>
     env.NODE_ENV !== 'production' && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)
+  const isAllowedOrigin = origin => allowed.has(origin) || isDevOrigin(origin)
 
   app.use(helmet({
     crossOriginOpenerPolicy: { policy: 'unsafe-none' }, // Google OAuth popup
@@ -41,7 +43,7 @@ export function createApp() {
   app.use(cors({
     origin: (origin, cb) => {
       // No Origin header = same-origin, curl, or server-to-server: CORS doesn't apply
-      if (!origin || allowed.has(origin) || isDevOrigin(origin)) return cb(null, true)
+      if (!origin || isAllowedOrigin(origin)) return cb(null, true)
       if (env.NODE_ENV !== 'production' && origin.startsWith('chrome-extension://')) return cb(null, true)
       return cb(null, false)
     },
@@ -61,6 +63,8 @@ export function createApp() {
   })
 
   app.use('/api', apiLimiter)
+  // CORS only stops other sites from *reading* responses; this stops them *sending* state changes
+  app.use('/api', csrfGuard({ isAllowedOrigin }))
   app.use('/api/auth', authRoutes)
   app.use('/api/items', itemRoutes)
   app.use('/api/upload', uploadRoutes)
