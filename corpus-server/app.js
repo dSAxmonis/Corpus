@@ -1,3 +1,6 @@
+// Must load before any router is built: forwards rejected promises from async
+// handlers to the error middleware below instead of crashing the process (Express 4)
+import 'express-async-errors'
 import express from 'express'
 import cors from 'cors'
 import helmet from 'helmet'

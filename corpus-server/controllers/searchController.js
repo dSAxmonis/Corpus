@@ -3,6 +3,7 @@ import { blindIndexFor } from '../services/crypto.js'
 import { presentItem } from '../services/media.js'
 import { searchDocumentsByKeyword } from '../services/search/documentSearch.js'
 import { semanticSearch } from '../services/semantic/search.js'
+import { searchQuerySchema, parseQuery } from '../validation/itemQuery.js'
 
 // Max items scanned for in-app keyword search (content is encrypted at rest,
 // so MongoDB can't run $text / $regex over it).
@@ -66,11 +67,11 @@ export function buildSearchQuery(q) {
 }
 
 /** Item-level filters shared by every search path. */
-async function itemFilterFor(req, baseQuery) {
+async function itemFilterFor(userId, { type, tag, spaceId }, baseQuery) {
   const filter = { ...baseQuery }
-  if (req.query.type) filter.type = req.query.type
-  if (req.query.tag) filter.tagIndex = await blindIndexFor(req.user.id, req.query.tag, 'Item.tags')
-  if (req.query.spaceId) filter.spaceId = req.query.spaceId
+  if (type) filter.type = type
+  if (tag) filter.tagIndex = await blindIndexFor(userId, tag, 'Item.tags')
+  if (spaceId) filter.spaceId = spaceId
   return filter
 }
 
@@ -81,9 +82,10 @@ async function itemFilterFor(req, baseQuery) {
  *   GET /api/items/search?q=search+terms&mode=vector (or text)
  */
 export async function smartSearch(req, res) {
-  const q = (req.query.q || '').trim()
-  const mode = req.query.mode || 'text'
-  const sort = req.query.sort || 'newest'
+  // Rejects arrays/objects (`?q[]=x`, `?cursor[$gt]=`) with a 400 before any string or DB use
+  const query = parseQuery(searchQuerySchema, req, res)
+  if (!query) return
+  const { q, mode, sort } = query
   const sortDirection = sort === 'oldest' ? 1 : -1
 
   const baseQuery = {
@@ -95,18 +97,13 @@ export async function smartSearch(req, res) {
   try {
     // ── EMPTY SEARCH ──
     if (!q) {
-      const limit = Math.min(parseInt(req.query.limit) || 20, 50)
-      const { cursor, type, tag, spaceId } = req.query
-      const query = { ...baseQuery }
-
-      if (type) query.type = type
-      if (tag) query.tagIndex = await blindIndexFor(req.user.id, tag, 'Item.tags')
-      if (spaceId) query.spaceId = spaceId
-      if (cursor) {
-        query._id = sortDirection === -1 ? { $lt: cursor } : { $gt: cursor }
+      const limit = query.limit ?? 20
+      const filter = await itemFilterFor(req.user.id, query, baseQuery)
+      if (query.cursor) {
+        filter._id = sortDirection === -1 ? { $lt: query.cursor } : { $gt: query.cursor }
       }
 
-      const items = await Item.find(query).sort({ _id: sortDirection }).limit(limit + 1)
+      const items = await Item.find(filter).sort({ _id: sortDirection }).limit(limit + 1)
       const hasMore = items.length > limit
       const page = hasMore ? items.slice(0, limit) : items
 
@@ -117,7 +114,7 @@ export async function smartSearch(req, res) {
     }
 
     // ── NON-EMPTY SEARCH ──
-    const limit = Math.min(parseInt(req.query.limit) || 40, 50)
+    const limit = query.limit ?? 40
 
     // 1. Deep Recall: semantic search (LangChain retriever over encrypted chunks)
     let fallbackReason = null
@@ -126,7 +123,7 @@ export async function smartSearch(req, res) {
         const hits = await semanticSearch({
           userId: req.user.id,
           query: q,
-          itemFilter: await itemFilterFor(req, baseQuery),
+          itemFilter: await itemFilterFor(req.user.id, query, baseQuery),
           limit,
         })
         if (hits.length > 0) {
@@ -143,7 +140,7 @@ export async function smartSearch(req, res) {
 
     // 2. Keyword search: item fields (in-app, decrypted) + every page of every
     //    document (encrypted inverted index), merged by score
-    const keywordQuery = await itemFilterFor(req, baseQuery)
+    const keywordQuery = await itemFilterFor(req.user.id, query, baseQuery)
     const [itemHits, docHits] = await Promise.all([
       executeKeywordSearch({ baseQuery: keywordQuery, q, limit, sortDirection, withScores: true }),
       searchDocumentsByKeyword({ userId: req.user.id, q, itemFilter: keywordQuery }),

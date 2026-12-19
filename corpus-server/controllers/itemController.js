@@ -11,6 +11,7 @@ import { aiAllowed } from '../services/ai/router.js'
 import { enqueue } from '../services/queue.js'
 import { PDF_JOB } from '../jobs/processPdf.js'
 import ItemChunk from '../models/ItemChunk.js'
+import { listItemsQuerySchema, parseQuery } from '../validation/itemQuery.js'
 
 const httpUrl = z.string().url().refine(u => /^https?:\/\//i.test(u), 'must be an http(s) URL')
 
@@ -187,9 +188,11 @@ export async function createItem(req, res) {
 }
 
 export async function listItems(req, res) {
+  const parsed = parseQuery(listItemsQuerySchema, req, res)
+  if (!parsed) return
   try {
-    const limit = Math.min(parseInt(req.query.limit) || 20, 50)
-    const { cursor, type, tag, spaceId, sort } = req.query
+    const limit = parsed.limit ?? 20
+    const { cursor, type, tag, spaceId, sort } = parsed
     const sortDirection = sort === 'oldest' ? 1 : -1
     const query = { userId: req.user.id, archived: false, deletedAt: null }
     if (type) query.type = type
